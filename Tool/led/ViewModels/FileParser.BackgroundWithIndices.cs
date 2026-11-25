@@ -1,5 +1,4 @@
 using LedStarSimulator.Models;
-using static LedStarSimulator.ViewModels.ErrorMessages;
 
 namespace LedStarSimulator.ViewModels;
 
@@ -14,7 +13,7 @@ public static partial class FileParser
     private static BackgroundWithIndicesItem ParseBackgroundWithIndices(byte[] bytes, ref int offset, BackgroundWithIndicesItem item)
     {
         if (offset + item.Type.GetFixedSize() > bytes.Length)
-            throw new InvalidOperationException(BackgroundWithIndicesInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.BackgroundWithIndicesInsufficientData);
 
         item.BackgroundRed = bytes[offset++];
         item.BackgroundGreen = bytes[offset++];
@@ -24,11 +23,11 @@ public static partial class FileParser
         item.LedBlue = bytes[offset++];
 
         if (offset >= bytes.Length)
-            throw new InvalidOperationException(BackgroundWithIndicesArraySizeInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.BackgroundWithIndicesArraySizeInsufficientData);
 
         item.IndexCount = bytes[offset++];
         if (offset + item.IndexCount > bytes.Length)
-            throw new InvalidOperationException(BackgroundWithIndicesArrayInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.BackgroundWithIndicesArrayInsufficientData);
 
         item.Indices = new byte[item.IndexCount];
         for (int i = 0; i < item.IndexCount; i++)

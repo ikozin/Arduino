@@ -1,5 +1,4 @@
 using LedStarSimulator.Models;
-using static LedStarSimulator.ViewModels.ErrorMessages;
 
 namespace LedStarSimulator.ViewModels;
 
@@ -14,7 +13,7 @@ public static partial class FileParser
     private static ColorWithIndicesItem ParseColorWithIndices(byte[] bytes, ref int offset, ColorWithIndicesItem item)
     {
         if (offset + item.Type.GetFixedSize() > bytes.Length)
-            throw new InvalidOperationException(ColorWithIndicesInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.ColorWithIndicesInsufficientData);
 
         item.Red = bytes[offset++];
         item.Green = bytes[offset++];
@@ -22,7 +21,7 @@ public static partial class FileParser
 
         item.IndexCount = bytes[offset++];
         if (offset + item.IndexCount > bytes.Length)
-            throw new InvalidOperationException(ColorWithIndicesArrayInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.ColorWithIndicesArrayInsufficientData);
 
         item.Indices = new byte[item.IndexCount];
         for (int i = 0; i < item.IndexCount; i++)

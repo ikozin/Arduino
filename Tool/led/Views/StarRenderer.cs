@@ -63,7 +63,7 @@ public class StarRenderer
             // Подсветка выбранного LED
             if (i == selectedLedIndex && selectedLedIndex >= 0)
             {
-                _ledElements[i].Stroke = Brushes.Yellow;
+                _ledElements[i].Stroke = StarConfig.FrozenSelectedBrush;
                 _ledElements[i].StrokeThickness = 3;
             }
             else
@@ -149,7 +149,7 @@ public class StarRenderer
                 StarConfig.InitialLedColor.R,
                 StarConfig.InitialLedColor.G,
                 StarConfig.InitialLedColor.B),
-            Stroke = StarConfig.StrokeBrush,
+            Stroke = StarConfig.FrozenStrokeBrush,
             StrokeThickness = StarConfig.LineThickness,
             Opacity = StarConfig.LedOpacity,
             Cursor = Cursors.Hand
@@ -175,7 +175,7 @@ public class StarRenderer
             Text = index.ToString(),
             FontSize = radius * 0.7,
             FontWeight = FontWeights.Bold,
-            Foreground = StarConfig.TextBrush,
+            Foreground = StarConfig.FrozenTextBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = TextAlignment.Center,
@@ -197,7 +197,7 @@ public class StarRenderer
                 Y1 = positions[i - 1].Y + offsetY,
                 X2 = positions[i].X + offsetX,
                 Y2 = positions[i].Y + offsetY,
-                Stroke = StarConfig.LineBrush,
+                Stroke = StarConfig.FrozenLineBrush,
                 StrokeThickness = StarConfig.LineThickness,
                 Opacity = StarConfig.LineOpacity,
                 IsHitTestVisible = false

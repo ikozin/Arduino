@@ -108,7 +108,7 @@ public sealed class FullArrayItem : SequenceItem
     /// <summary>
     /// 21 элемент: каждый содержит R, G, B.
     /// </summary>
-    public (byte R, byte G, byte B)[] Colors { get; set; } = new (byte, byte, byte)[21];
+    public (byte R, byte G, byte B)[] Colors { get; set; } = new (byte, byte, byte)[StarConfig.LedCount];
 
     public override string DataDescription
     {

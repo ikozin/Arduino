@@ -29,23 +29,27 @@ public static class StarConfig
     /// <summary>Прозрачность LED-элемента.</summary>
     public const double LedOpacity = 0.9;
 
-    /// <summary>Коэффициент размера glow-эффекта (отношение к радиусу).</summary>
-    public const double GlowRadiusFactor = 1.4;
-
-    /// <summary>Минимальная opacity glow.</summary>
-    public const double GlowOpacityMin = 0.1;
-
     // ===== Цвета =====
-
-    /// <summary>Цвет линии связи.</summary>
-    public static readonly System.Windows.Media.Brush LineBrush = System.Windows.Media.Brushes.White;
-
-    /// <summary>Цвет текста метки.</summary>
-    public static readonly System.Windows.Media.Brush TextBrush = System.Windows.Media.Brushes.White;
-
-    /// <summary>Цвет обводки LED.</summary>
-    public static readonly System.Windows.Media.Brush StrokeBrush = System.Windows.Media.Brushes.White;
 
     /// <summary>Цвет начального заполнения LED (жёлтый).</summary>
     public static readonly System.Windows.Media.Color InitialLedColor = System.Windows.Media.Color.FromRgb(255, 200, 50);
+
+    /// <summary>Замороженная кисть выделения выбранного LED (жёлтая).</summary>
+    public static readonly System.Windows.Media.SolidColorBrush FrozenSelectedBrush = CreateFrozenBrush(255, 255, 0);
+
+    /// <summary>Замороженная кисть линии связи (потокобезопасная).</summary>
+    public static readonly System.Windows.Media.SolidColorBrush FrozenLineBrush = CreateFrozenBrush(255, 255, 255);
+
+    /// <summary>Замороженная кисть текста (потокобезопасная).</summary>
+    public static readonly System.Windows.Media.SolidColorBrush FrozenTextBrush = CreateFrozenBrush(255, 255, 255);
+
+    /// <summary>Замороженная кисть обводки LED (потокобезопасная).</summary>
+    public static readonly System.Windows.Media.SolidColorBrush FrozenStrokeBrush = CreateFrozenBrush(255, 255, 255);
+
+    private static System.Windows.Media.SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 }

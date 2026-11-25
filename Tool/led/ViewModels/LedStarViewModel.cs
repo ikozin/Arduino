@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using LedStarSimulator.Models;
 using Microsoft.Win32;
-using static LedStarSimulator.ViewModels.ErrorMessages;
 
 namespace LedStarSimulator.ViewModels;
 
@@ -36,12 +35,11 @@ public class LedStarViewModel : INotifyPropertyChanged
         _selectedLedIndex = _star.SelectedLedIndex;
         _allLedsMode = _star.AllLedsMode;
         _hexValue = HexValidator.FormatHex((byte)_red, (byte)_green, (byte)_blue);
-        _colorPreviewBrush = CreateColorBrush();
 
         // Быстрые команды цветов
         SetRedCommand = new RelayCommand(_ => SetColor(255, 0, 0));
         SetGreenCommand = new RelayCommand(_ => SetColor(0, 255, 0));
-        SetBlueCommand = new RelayCommand(_ => SetColor(0, 64, 255));
+        SetBlueCommand = new RelayCommand(_ => SetColor(0, 0, 255));
         SetWhiteCommand = new RelayCommand(_ => SetColor(255, 255, 255));
         SetBlackCommand = new RelayCommand(_ => SetColor(0, 0, 0));
         SetYellowCommand = new RelayCommand(_ => SetColor(255, 255, 0));
@@ -52,8 +50,8 @@ public class LedStarViewModel : INotifyPropertyChanged
         OpenFileCommand = new RelayCommand(_ => OpenFile());
 
         // Команды анимации
-        ExecuteCommand = new RelayCommand(_ => ExecuteSelected(), _ => SelectedSequenceItem is not null && !_isAnimating);
-        ExecuteAllCommand = new RelayCommand(_ => ExecuteAll(), _ => SequenceItems.Count > 0 && !_isAnimating);
+        ExecuteCommand = new AsyncRelayCommand(ExecuteSelectedAsync, () => SelectedSequenceItem is not null);
+        ExecuteAllCommand = new AsyncRelayCommand(ExecuteAllAsync, () => SequenceItems.Count > 0);
     }
 
     // ===== Кисть предпросмотра цвета =====
@@ -178,11 +176,37 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     private bool _allLedsMode;
 
-    /// <summary>Флаг анимации — блокирует команды во время выполнения.</summary>
+    /// <summary>Флаг анимации — блокирует команды и UI во время выполнения.</summary>
     private bool _isAnimating;
 
+    /// <summary>Флаг анимации — блокирует команды и UI во время выполнения.</summary>
+    public bool IsAnimationRunning
+    {
+        get => _isAnimating;
+        private set
+        {
+            if (SetProperty(ref _isAnimating, value))
+            {
+                OnPropertyChanged(nameof(IsAnimationNotRunning));
+            }
+        }
+    }
+
+    /// <summary>UI разблокирован (обратное значение IsAnimationRunning).</summary>
+    public bool IsAnimationNotRunning => !_isAnimating;
+
+    /// <summary>Индекс выполняемой строки в DataGrid (-1 когда не выполняется).</summary>
+    private int _executingItemIndex = -1;
+
+    /// <summary>Индекс выполняемой строки в DataGrid (-1 когда не выполняется).</summary>
+    public int ExecutingItemIndex
+    {
+        get => _executingItemIndex;
+        private set => SetProperty(ref _executingItemIndex, value);
+    }
+
     /// <summary>Кисть предпросмотра цвета, замороженная для потокобезопасности.</summary>
-    private SolidColorBrush _colorPreviewBrush;
+    private SolidColorBrush _colorPreviewBrush = CreateColorBrush();
 
     // ===== Команды =====
     public ICommand SetRedCommand { get; }
@@ -225,8 +249,8 @@ public class LedStarViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(Red));
         OnPropertyChanged(nameof(Green));
         OnPropertyChanged(nameof(Blue));
-        OnPropertyChanged(nameof(ColorPreviewBrush));
         InvalidateColorBrush();
+        OnPropertyChanged(nameof(ColorPreviewBrush));
 
         if (!_allLedsMode)
         {
@@ -292,6 +316,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         {
             var fileName = dialog.FileName;
             _sequenceItems.Clear();
+            SelectedSequenceItem = null;
 
             var parsedItems = FileParser.Parse(fileName);
             foreach (var item in parsedItems)
@@ -303,10 +328,11 @@ public class LedStarViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             _sequenceItems.Clear();
+            SelectedSequenceItem = null;
             CurrentFileName = string.Empty;
             System.Windows.MessageBox.Show(
-                string.Format(FileLoadError, ex.Message),
-                FileLoadErrorTitle,
+                string.Format(ErrorMessages.FileLoadError, ex.Message),
+                ErrorMessages.FileLoadErrorTitle,
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Error);
         }
@@ -315,32 +341,16 @@ public class LedStarViewModel : INotifyPropertyChanged
     // ===== Анимация =====
 
     /// <summary>Выполнить анимацию выбранного элемента.</summary>
-    private async void ExecuteSelected()
+    private async Task ExecuteSelectedAsync()
     {
         if (SelectedSequenceItem is null)
             return;
 
-        _isAnimating = true;
+        IsAnimationRunning = true;
+        ExecutingItemIndex = _sequenceItems.IndexOf(SelectedSequenceItem);
         try
         {
-            switch (SelectedSequenceItem)
-            {
-                case SingleColorItem singleColor:
-                    ExecuteSingleColor(singleColor);
-                    break;
-                case ColorWithIndicesItem colorWithIndices:
-                    ExecuteColorWithIndices(colorWithIndices);
-                    break;
-                case FullArrayItem fullArray:
-                    ExecuteFullArray(fullArray);
-                    break;
-                case BackgroundWithIndicesItem backgroundWithIndices:
-                    ExecuteBackgroundWithIndices(backgroundWithIndices);
-                    break;
-            }
-
-            if (SelectedSequenceItem.Time > 0)
-                await Task.Delay(SelectedSequenceItem.Time);
+            await ExecuteItemAsync(SelectedSequenceItem);
         }
         catch (Exception ex)
         {
@@ -352,36 +362,25 @@ public class LedStarViewModel : INotifyPropertyChanged
         }
         finally
         {
-            _isAnimating = false;
+            IsAnimationRunning = false;
+            ExecutingItemIndex = -1;
         }
     }
 
     /// <summary>Выполнить анимацию всех элементов последовательности.</summary>
-    private async void ExecuteAll()
+    private async Task ExecuteAllAsync()
     {
-        _isAnimating = true;
+        if (_sequenceItems.Count == 0)
+            return;
+
+        IsAnimationRunning = true;
+        ExecutingItemIndex = 0;
         try
         {
-            foreach (var item in _sequenceItems)
+            for (int i = 0; i < _sequenceItems.Count; i++)
             {
-                switch (item)
-                {
-                    case SingleColorItem singleColor:
-                        ExecuteSingleColor(singleColor);
-                        break;
-                    case ColorWithIndicesItem colorWithIndices:
-                        ExecuteColorWithIndices(colorWithIndices);
-                        break;
-                    case FullArrayItem fullArray:
-                        ExecuteFullArray(fullArray);
-                        break;
-                    case BackgroundWithIndicesItem backgroundWithIndices:
-                        ExecuteBackgroundWithIndices(backgroundWithIndices);
-                        break;
-                }
-
-                if (item.Time > 0)
-                    await Task.Delay(item.Time);
+                ExecutingItemIndex = i;
+                await ExecuteItemAsync(_sequenceItems[i]);
             }
         }
         catch (Exception ex)
@@ -394,14 +393,37 @@ public class LedStarViewModel : INotifyPropertyChanged
         }
         finally
         {
-            _isAnimating = false;
+            IsAnimationRunning = false;
+            ExecutingItemIndex = -1;
         }
     }
 
-    /// <summary>Заглушка анимации для типа 0: одиночный цвет.</summary>
+    /// <summary>Выполнить один элемент анимации с задержкой.</summary>
+    private async Task ExecuteItemAsync(SequenceItem item)
+    {
+        switch (item)
+        {
+            case SingleColorItem singleColor:
+                ExecuteSingleColor(singleColor);
+                break;
+            case ColorWithIndicesItem colorWithIndices:
+                ExecuteColorWithIndices(colorWithIndices);
+                break;
+            case FullArrayItem fullArray:
+                ExecuteFullArray(fullArray);
+                break;
+            case BackgroundWithIndicesItem backgroundWithIndices:
+                ExecuteBackgroundWithIndices(backgroundWithIndices);
+                break;
+        }
+
+        if (item.Time > 0)
+            await Task.Delay(item.Time);
+    }
+
+    /// <summary>Выполняет одиночный цвет.</summary>
     private void ExecuteSingleColor(SingleColorItem item)
     {
-        // TODO: реализовать анимацию одиночного цвета
         _star.Red = item.Red;
         _star.Green = item.Green;
         _star.Blue = item.Blue;
@@ -409,10 +431,9 @@ public class LedStarViewModel : INotifyPropertyChanged
         SyncFromModel();
     }
 
-    /// <summary>Заглушка анимации для типа 1: цвет + массив индексов.</summary>
+    /// <summary>Выполняет цвет с массивом индексов.</summary>
     private void ExecuteColorWithIndices(ColorWithIndicesItem item)
     {
-        // TODO: реализовать анимацию цвета с индексами
         var color = Color.FromRgb(item.Red, item.Green, item.Blue);
         for (int i = 0; i < item.Indices.Length; i++)
         {
@@ -421,10 +442,9 @@ public class LedStarViewModel : INotifyPropertyChanged
         _star.UpdateColors();
     }
 
-    /// <summary>Заглушка анимации для типа 2: полный массив.</summary>
+    /// <summary>Выполняет полный массив.</summary>
     private void ExecuteFullArray(FullArrayItem item)
     {
-        // TODO: реализовать анимацию полного массива
         for (int i = 0; i < item.Colors.Length; i++)
         {
             var c = item.Colors[i];
@@ -433,10 +453,9 @@ public class LedStarViewModel : INotifyPropertyChanged
         _star.UpdateColors();
     }
 
-    /// <summary>Заглушка анимации для типа 3: цвет фона + цвет LED + массив индексов.</summary>
+    /// <summary>Выполняет цвет фона + цвет LED с массивом индексов.</summary>
     private void ExecuteBackgroundWithIndices(BackgroundWithIndicesItem item)
     {
-        // TODO: реализовать анимацию фона + цвета LED с индексами
         var bg = Color.FromRgb(item.BackgroundRed, item.BackgroundGreen, item.BackgroundBlue);
         var led = Color.FromRgb(item.LedRed, item.LedGreen, item.LedBlue);
 

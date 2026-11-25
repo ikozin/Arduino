@@ -6,11 +6,6 @@ namespace LedStarSimulator.ViewModels;
 public static class HexValidator
 {
     /// <summary>
-    /// Максимальная длина HEX-строки с символом #.
-    /// </summary>
-    private const int MaxLengthWithHash = 7;
-
-    /// <summary>
     /// Максимальная длина HEX-строки без символа #.
     /// </summary>
     private const int MaxLengthWithoutHash = 6;

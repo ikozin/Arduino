@@ -2,10 +2,25 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="demo\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Windows.ThemeInfo">
+      <_Parameter1>ResourceDictionaryLocation.None</_Parameter1>
+      <_Parameter2>ResourceDictionaryLocation.SourceAssembly</_Parameter2>
+      <_Parameter1_Type>System.Windows.ResourceDictionaryLocation</_Parameter1_Type>
+      <_Parameter2_Type>System.Windows.ResourceDictionaryLocation</_Parameter2_Type>
+    </AssemblyAttribute>
+  </ItemGroup>
 
 </Project>

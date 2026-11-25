@@ -110,12 +110,12 @@ public class LedStarModel
     public Color[] LedColors => _ledColors;
 
     private int _selectedLedIndex = 0;
-    private int _red = 255;
-    private int _green = 200;
-    private int _blue = 50;
-    private int _prevRed = 255;
-    private int _prevGreen = 200;
-    private int _prevBlue = 50;
+    private int _red;
+    private int _green;
+    private int _blue;
+    private int _prevRed;
+    private int _prevGreen;
+    private int _prevBlue;
 
     /// <summary>
     /// Цвета всех LED. Когда AllLedsMode = true, все цвета одинаковые.
@@ -124,6 +124,9 @@ public class LedStarModel
 
     public LedStarModel()
     {
+        _red = 255;
+        _green = 200;
+        _blue = 50;
         _ledColors = new Color[StarConfig.LedCount];
         var defaultColor = Color.FromRgb((byte)_red, (byte)_green, (byte)_blue);
         for (int i = 0; i < _ledColors.Length; i++)

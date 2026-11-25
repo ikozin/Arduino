@@ -22,7 +22,7 @@ public class RelayCommand : ICommand
         remove => CommandManager.RequerySuggested -= value;
     }
 
-    public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter ?? new()) ?? true;
+    public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter!) ?? true;
 
-    public void Execute(object? parameter) => _execute(parameter ?? new());
+    public void Execute(object? parameter) => _execute(parameter!);
 }

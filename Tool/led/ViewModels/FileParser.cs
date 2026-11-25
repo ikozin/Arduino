@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using LedStarSimulator.Models;
-using static LedStarSimulator.ViewModels.ErrorMessages;
 
 namespace LedStarSimulator.ViewModels;
 
@@ -81,7 +80,7 @@ public static partial class FileParser
             ColorWithIndicesItem colorWithIndices => ParseColorWithIndices(bytes, ref offset, colorWithIndices),
             FullArrayItem fullArray => ParseFullArray(bytes, ref offset, fullArray),
             BackgroundWithIndicesItem backgroundWithIndices => ParseBackgroundWithIndices(bytes, ref offset, backgroundWithIndices),
-            _ => throw new InvalidOperationException(UnknownTypeCode)
+            _ => throw new InvalidOperationException(string.Format(ErrorMessages.UnknownTypeCode, item.Type))
         };
     }
 }

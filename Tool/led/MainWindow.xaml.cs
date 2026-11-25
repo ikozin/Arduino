@@ -1,7 +1,7 @@
-﻿using System.Windows;
+﻿using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using LedStarSimulator.ViewModels;
 using LedStarSimulator.Views;
 
@@ -15,6 +15,8 @@ public partial class MainWindow : Window
     private readonly LedStarViewModel _viewModel;
     private readonly StarRenderer _starRenderer;
 
+    private readonly PropertyChangedEventHandler _viewModelPropertyChanged;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -26,6 +28,21 @@ public partial class MainWindow : Window
         _starRenderer.LedSelected += OnLedSelected;
         _viewModel.Star.Changed += OnStarChanged;
         _viewModel.Star.SelectedLedIndexChanged += OnSelectedLedIndexChanged;
+
+        // Прокрутка выполняемой строки в DataGrid
+        _viewModelPropertyChanged = (sender, e) =>
+        {
+            if (e.PropertyName == nameof(LedStarViewModel.ExecutingItemIndex))
+            {
+                var index = _viewModel.ExecutingItemIndex;
+                if (index >= 0 && index < _viewModel.SequenceItems.Count)
+                {
+                    SequenceDataGrid.ScrollIntoView(_viewModel.SequenceItems[index]);
+                    SequenceDataGrid.UpdateLayout();
+                }
+            }
+        };
+        _viewModel.PropertyChanged += _viewModelPropertyChanged;
     }
 
     private void OnLedSelected(int index)
@@ -64,6 +81,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _viewModel.PropertyChanged -= _viewModelPropertyChanged;
         _starRenderer.ClearCache();
         base.OnClosed(e);
     }

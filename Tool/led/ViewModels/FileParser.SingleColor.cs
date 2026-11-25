@@ -1,5 +1,4 @@
 using LedStarSimulator.Models;
-using static LedStarSimulator.ViewModels.ErrorMessages;
 
 namespace LedStarSimulator.ViewModels;
 
@@ -14,7 +13,7 @@ public static partial class FileParser
     private static SingleColorItem ParseSingleColor(byte[] bytes, ref int offset, SingleColorItem item)
     {
         if (offset + item.Type.GetFixedSize() > bytes.Length)
-            throw new InvalidOperationException(SingleColorInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.SingleColorInsufficientData);
 
         item.Red = bytes[offset++];
         item.Green = bytes[offset++];

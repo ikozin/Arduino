@@ -91,7 +91,7 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <Grid IsEnabled="{Binding IsAnimationNotRunning}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -204,7 +204,7 @@
                             Command="{Binding ExecuteAllCommand}"/>
                 </StackPanel>
 
-                <DataGrid Grid.Row="5"
+                <DataGrid x:Name="SequenceDataGrid" Grid.Row="5"
                           ItemsSource="{Binding SequenceItems}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
@@ -226,7 +226,8 @@
                           ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
                           RowBackground="White"
                           AlternatingRowBackground="#f5f5f5"
-                          SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}">
+                          SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}"
+                          SelectedIndex="{Binding ExecutingItemIndex, Mode=OneWay}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"

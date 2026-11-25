@@ -1,5 +1,4 @@
 using LedStarSimulator.Models;
-using static LedStarSimulator.ViewModels.ErrorMessages;
 
 namespace LedStarSimulator.ViewModels;
 
@@ -14,9 +13,9 @@ public static partial class FileParser
     private static FullArrayItem ParseFullArray(byte[] bytes, ref int offset, FullArrayItem item)
     {
         if (offset + item.Type.GetFixedSize() > bytes.Length)
-            throw new InvalidOperationException(FullArrayInsufficientData);
+            throw new InvalidOperationException(ErrorMessages.FullArrayInsufficientData);
 
-        for (int i = 0; i < 21; i++)
+        for (int i = 0; i < StarConfig.LedCount; i++)
         {
             item.Colors[i] = (bytes[offset++], bytes[offset++], bytes[offset++]);
         }
