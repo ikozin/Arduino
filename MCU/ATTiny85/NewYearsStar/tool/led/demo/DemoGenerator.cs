@@ -40,6 +40,30 @@ class Program
         // Effect 7: Shooting Star (Падающая Звезда) — 30 кадров
         frames.AddRange(EffectShootingStar(30));
 
+        // Effect 8: Breathing Chromatic (Дыхание Хроматическое) — 60 кадров
+        frames.AddRange(EffectBreathingChromatic(60));
+
+        // Effect 9: Rotating Gradient (Вращающийся Градиент) — 40 кадров
+        frames.AddRange(EffectRotatingGradient(40));
+
+        // Effect 10: Snowfall Iridescent (Переливающийся Снег) — 50 кадров
+        frames.AddRange(EffectSnowfallIridescent(50));
+
+        // Effect 11: Ocean Wave (Океанская Волна) — 40 кадров
+        frames.AddRange(EffectOceanWave(40));
+
+        // Effect 12: Heartbeat Aurora (Аврора-Пульс) — 40 кадров
+        frames.AddRange(EffectHeartbeatAurora(40));
+
+        // Effect 13: Fireworks Burst (Фейерверк) — 30 кадров
+        frames.AddRange(EffectFireworksBurst(30));
+
+        // Effect 14: Chameleon (Хамелеон) — 50 кадров
+        frames.AddRange(EffectChameleon(50));
+
+        // Effect 15: Color Shimmer (Переливание Цветов) — 60 кадров
+        frames.AddRange(EffectColorShimmer(60));
+
         // Write binary
         var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "demo.bin");
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
@@ -298,6 +322,364 @@ class Program
 
             // Center: subtle glow
             SetLed(colors, 0, 40, 40, 50);
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 8: Breathing Chromatic =====================
+    // Slow breathing color cycle across all LEDs with smooth HSL transitions.
+    static List<byte[]> EffectBreathingChromatic(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+
+        for (int f = 0; f < count; f++)
+        {
+            float t = f / (float)count;
+            float breathe = 0.3f + 0.7f * (0.5f + 0.5f * (float)Math.Sin(t * Math.PI * 2));
+
+            // Sweep hue across the full spectrum
+            float baseHue = t % 1f;
+
+            SetLed(colors, 0,
+                (byte)(255 * breathe), (byte)(255 * breathe), (byte)(255 * breathe));
+
+            for (int i = 1; i < LedCount; i++)
+            {
+                float hue = (baseHue + i * 0.04f) % 1f;
+                var (r, g, b) = HslToRgb(hue, 0.9f, 0.35f + 0.3f * breathe);
+                SetLed(colors, i, r, g, b);
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 9: Rotating Gradient =====================
+    // A smooth rainbow gradient rotates around the star outline.
+    static List<byte[]> EffectRotatingGradient(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+
+        for (int f = 0; f < count; f++)
+        {
+            float rot = f * 0.05f; // rotation speed
+
+            SetLed(colors, 0, 255, 255, 255);
+
+            for (int i = 1; i < LedCount; i++)
+            {
+                float hue = (rot + i * 0.05f) % 1f;
+                var (r, g, b) = HslToRgb(hue, 1f, 0.55f);
+                SetLed(colors, i, r, g, b);
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 10: Snowfall Iridescent =====================
+    // Falling "snowflakes" with iridescent color shifts on each LED.
+    static List<byte[]> EffectSnowfallIridescent(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+        var rand = new Random(77);
+
+        // Per-LED iridescent base hue offset
+        var iriHue = new float[LedCount];
+        for (int i = 0; i < LedCount; i++)
+            iriHue[i] = rand.NextSingle();
+
+        for (int f = 0; f < count; f++)
+        {
+            float t = f * 0.03f;
+
+            for (int i = 0; i < LedCount; i++)
+            {
+                float shimmer = 0.5f + 0.5f * (float)Math.Sin(t * 3f + i * 1.7f);
+                float sparkle = (float)Math.Pow(shimmer, 3f); // sharper peaks
+
+                float hue = (iriHue[i] + t * 0.2f) % 1f;
+                var (r, g, b) = HslToRgb(hue, 0.6f + 0.4f * sparkle, 0.2f + 0.6f * sparkle);
+
+                if (i == 0)
+                {
+                    // Center: soft white-silver
+                    float centerBright = 0.5f + 0.5f * (float)Math.Sin(t * 2f);
+                    SetLed(colors, 0,
+                        (byte)(180 * centerBright),
+                        (byte)(190 * centerBright),
+                        (byte)(220 * centerBright));
+                }
+                else
+                {
+                    SetLed(colors, i, r, g, b);
+                }
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 11: Ocean Wave =====================
+    // Flowing blue/cyan/teal wave along the star outline.
+    static List<byte[]> EffectOceanWave(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+
+        for (int f = 0; f < count; f++)
+        {
+            float t = f * 0.1f;
+
+            for (int i = 0; i < LedCount; i++)
+            {
+                float wave1 = (float)Math.Sin(t + i * 0.6f);
+                float wave2 = (float)Math.Sin(t * 1.5f + i * 0.4f);
+                float combined = (wave1 + wave2) * 0.5f;
+
+                float hue = 0.5f + combined * 0.08f; // cyan-teal range
+                float sat = 0.8f + 0.2f * Math.Max(0f, combined);
+                float lit = 0.25f + 0.35f * Math.Max(0f, combined);
+
+                var (r, g, b) = HslToRgb(hue % 1f, sat, Math.Clamp(lit, 0f, 1f));
+
+                if (i == 0)
+                {
+                    float centerWave = 0.5f + 0.5f * (float)Math.Sin(t * 0.7f);
+                    SetLed(colors, 0,
+                        (byte)(30 * centerWave),
+                        (byte)(160 * centerWave),
+                        (byte)(200 * centerWave));
+                }
+
+                SetLed(colors, i, r, g, b);
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 12: Heartbeat Aurora =====================
+    // Aurora effect with heartbeat-like double-pulse rhythm.
+    static List<byte[]> EffectHeartbeatAurora(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+
+        for (int f = 0; f < count; f++)
+        {
+            float t = f * 0.06f;
+
+            // Heartbeat: two quick pulses then a pause
+            float beatPhase = f % count;
+            float beat = 0f;
+            if (beatPhase < 5f)
+                beat = (float)Math.Sin(beatPhase * Math.PI / 5f);
+            else if (beatPhase < 10f)
+                beat = 0.6f * (float)Math.Sin((beatPhase - 5f) * Math.PI / 5f);
+
+            float glow = beat * 0.8f;
+
+            for (int i = 0; i < LedCount; i++)
+            {
+                float wave = (float)Math.Sin(t + i * 0.45f);
+                float wave2 = (float)Math.Cos(t * 0.8f + i * 0.55f);
+
+                float hue;
+                if (wave > 0)
+                    hue = 0.3f + wave * 0.12f; // green
+                else
+                    hue = 0.7f + wave2 * 0.1f; // purple
+
+                float sat = 0.7f + 0.3f * Math.Abs(wave);
+                float lit = 0.2f + 0.5f * Math.Max(0f, glow) + 0.15f * (1f + wave) * 0.5f;
+
+                var (r, g, b) = HslToRgb(hue % 1f, sat, Math.Clamp(lit, 0f, 1f));
+
+                if (i == 0)
+                {
+                    // Center pulses brighter with heartbeat
+                    float cb = 0.3f + 0.7f * beat;
+                    SetLed(colors, 0,
+                        (byte)(80 * cb),
+                        (byte)(240 * cb),
+                        (byte)(160 * cb));
+                }
+
+                SetLed(colors, i, r, g, b);
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 13: Fireworks Burst =====================
+    // Sequential bursts radiating from center, like fireworks.
+    static List<byte[]> EffectFireworksBurst(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+        var rand = new Random(2024);
+
+        for (int f = 0; f < count; f++)
+        {
+            Array.Fill(colors, (byte)0);
+
+            float t = f / (float)count;
+            // Multiple burst cycles
+            int burstCycle = (int)(t * 4); // 4 bursts
+            float burstProgress = (t * 4) - burstCycle; // 0..1 within each burst
+
+            // Each burst has a different color
+            float[] burstHues = { 0f, 0.15f, 0.55f, 0.8f }; // red, gold, cyan, magenta
+            float hue = burstHues[burstCycle % 4];
+
+            // Expansion wave
+            float expand = Math.Clamp(burstProgress * 2.5f, 0f, 1f);
+            float fade = burstProgress > 0.5f ? 1f - (burstProgress - 0.5f) * 2f : 1f;
+
+            // Center: bright flash at burst start
+            if (burstProgress < 0.15f)
+            {
+                float flash = 1f - burstProgress / 0.15f;
+                SetLed(colors, 0,
+                    (byte)(255 * flash),
+                    (byte)(255 * flash),
+                    (byte)(255 * flash));
+            }
+
+            // Radiate outward along each arm
+            for (int point = 0; point < 5; point++)
+            {
+                int baseIdx = point * 4 + 1;
+                for (int l = 0; l < 4; l++)
+                {
+                    int idx = baseIdx + l;
+                    float dist = (l + 1) / 4f;
+
+                    if (expand >= dist && fade > 0f)
+                    {
+                        float intensity = (1f - dist / expand) * fade;
+                        float localHue = (hue + dist * 0.1f + l * 0.02f) % 1f;
+                        var (r, g, b) = HslToRgb(localHue, 0.9f, 0.3f + 0.5f * intensity);
+                        SetLed(colors, idx,
+                            (byte)(r * intensity),
+                            (byte)(g * intensity),
+                            (byte)(b * intensity));
+                    }
+                }
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 14: Chameleon =====================
+    // Smooth, slow color transitions across the entire star with iridescent shimmer.
+    static List<byte[]> EffectChameleon(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+
+        // Smooth color palette: warm → cool → warm cycle
+        float[] paletteR = { 255, 50, 50, 255, 255 };
+        float[] paletteG = { 100, 200, 50, 50, 100 };
+        float[] paletteB = { 50, 50, 200, 255, 255 };
+        int paletteLen = paletteR.Length;
+
+        for (int f = 0; f < count; f++)
+        {
+            float t = f / (float)count;
+            float globalHue = t % 1f;
+
+            // Interpolate palette
+            float pPos = globalHue * paletteLen;
+            int pIdx = (int)pPos % paletteLen;
+            int pNext = (pIdx + 1) % paletteLen;
+            float pFrac = pPos - (int)pPos;
+
+            float baseR = paletteR[pIdx] * (1f - pFrac) + paletteR[pNext] * pFrac;
+            float baseG = paletteG[pIdx] * (1f - pFrac) + paletteG[pNext] * pFrac;
+            float baseB = paletteB[pIdx] * (1f - pFrac) + paletteB[pNext] * pFrac;
+
+            for (int i = 0; i < LedCount; i++)
+            {
+                float shimmer = 0.5f + 0.5f * (float)Math.Sin(t * Math.PI * 4f + i * 0.8f);
+                float variation = 0.85f + 0.15f * shimmer;
+
+                float r = Math.Clamp(baseR * variation, 0, 255);
+                float g = Math.Clamp(baseG * variation, 0, 255);
+                float b = Math.Clamp(baseB * variation, 0, 255);
+
+                if (i == 0)
+                {
+                    // Center: brighter, slightly shifted
+                    SetLed(colors, 0,
+                        (byte)(Math.Min(255, r * 1.2f)),
+                        (byte)(Math.Min(255, g * 1.2f)),
+                        (byte)(Math.Min(255, b * 1.2f)));
+                }
+                else
+                {
+                    SetLed(colors, i, (byte)r, (byte)g, (byte)b);
+                }
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+
+    // ===================== EFFECT 15: Color Shimmer =====================
+    // Smooth, continuous color shimmer across all LEDs.
+    // Each LED cycles through the full hue spectrum with a phase offset,
+    // creating a flowing iridescent rainbow effect.
+    static List<byte[]> EffectColorShimmer(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[LedCount * 3];
+
+        for (int f = 0; f < count; f++)
+        {
+            float t = f / (float)count;
+            float globalHue = t % 1f; // full spectrum over the animation
+
+            for (int i = 0; i < LedCount; i++)
+            {
+                // Phase offset per LED creates the flowing wave
+                float hue = (globalHue + i * 0.048f) % 1f;
+
+                // Saturation and lightness for iridescent feel
+                float sat = 0.85f + 0.15f * (float)Math.Sin(t * Math.PI * 2f + i * 0.5f);
+                float lit = 0.45f + 0.15f * (float)Math.Sin(t * Math.PI * 4f + i * 0.3f);
+
+                var (r, g, b) = HslToRgb(hue, sat, lit);
+
+                if (i == 0)
+                {
+                    // Center: brighter, white-leaning
+                    float centerBright = 0.7f + 0.3f * (float)Math.Sin(t * Math.PI * 2f);
+                    SetLed(colors, 0,
+                        (byte)(255 * centerBright),
+                        (byte)(255 * centerBright),
+                        (byte)(255 * centerBright));
+                }
+                else
+                {
+                    SetLed(colors, i, r, g, b);
+                }
+            }
 
             result.Add(colors.ToArray());
         }
