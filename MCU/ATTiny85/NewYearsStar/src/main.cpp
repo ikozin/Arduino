@@ -57,6 +57,10 @@ uint32_t address = 0x0000;
 
 CRGB leds[NUM_LEDS];
 
+static inline bool isValidLedIdx(uint8_t idx) {
+    return idx < NUM_LEDS;
+}
+
 uint8_t readEepromByte(uint32_t& addr) {
     TinyWireM.beginTransmission(I2C_EEPROM_ADDR);
     TinyWireM.write(highByte(addr));
@@ -141,7 +145,9 @@ void loop() {
                 readEepromData(address, data, count);
             }
             for (uint8_t i = 0; i < count; i++) {
-                leds[data[i]] = color;
+                if (isValidLedIdx(data[i])) {
+                    leds[data[i]] = color;
+                }
             }
             break;
         }
@@ -164,7 +170,9 @@ void loop() {
             }
             fill_solid(leds, NUM_LEDS, back);
             for (uint8_t i = 0; i < count; i++) {
-                leds[data[i]] = color;
+                if (isValidLedIdx(data[i])) {
+                    leds[data[i]] = color;
+                }
             }
             break;
         }
