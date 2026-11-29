@@ -138,6 +138,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0"
@@ -240,6 +241,20 @@
                                             Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <!-- Кнопка оптимизации -->
+                <Button Grid.Row="6"
+                        Content="⚡ Оптимизировать"
+                        Height="32"
+                        Margin="0,10,0,0"
+                        Padding="10,0"
+                        FontSize="12"
+                        Background="#e94560"
+                        Foreground="White"
+                        BorderBrush="#c73650"
+                        BorderThickness="1"
+                        Cursor="Hand"
+                        Command="{Binding OptimizeCommand}"/>
             </Grid>
         </Border>
 

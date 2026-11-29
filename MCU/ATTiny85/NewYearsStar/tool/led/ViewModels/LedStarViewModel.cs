@@ -52,6 +52,9 @@ public class LedStarViewModel : INotifyPropertyChanged
         // Команды анимации
         ExecuteCommand = new AsyncRelayCommand(ExecuteSelectedAsync, () => SelectedSequenceItem is not null);
         ExecuteAllCommand = new AsyncRelayCommand(ExecuteAllAsync, () => SequenceItems.Count > 0);
+
+        // Команда оптимизации
+        OptimizeCommand = new RelayCommand(_ => OptimizeSequence());
     }
 
     // ===== Кисть предпросмотра цвета =====
@@ -220,6 +223,7 @@ public class LedStarViewModel : INotifyPropertyChanged
     public ICommand OpenFileCommand { get; }
     public ICommand ExecuteCommand { get; }
     public ICommand ExecuteAllCommand { get; }
+    public ICommand OptimizeCommand { get; }
 
     // ===== Модель =====
 
@@ -470,5 +474,128 @@ public class LedStarViewModel : INotifyPropertyChanged
             _star.SetLedColor(item.Indices[i], led);
         }
         _star.UpdateColors();
+    }
+
+    // ===== Оптимизация =====
+
+    /// <summary>
+    /// Оптимизирует загруженную последовательность, заменяя FullArray на более компактные типы.
+    /// </summary>
+    private void OptimizeSequence()
+    {
+        if (SequenceItems.Count == 0)
+            return;
+
+        bool optimized = FileParser.Optimize(SequenceItems);
+
+        if (optimized)
+        {
+            var saveDialog = new SaveFileDialog
+            {
+                Title = "Сохранить оптимизированный файл",
+                Filter = "Файлы данных (*.bin)|*.bin|Все файлы|*.*",
+                DefaultExt = ".bin",
+                FileName = string.IsNullOrEmpty(CurrentFileName)
+                    ? "optimized.bin"
+                    : Path.GetFileNameWithoutExtension(CurrentFileName) + "_optimized.bin"
+            };
+
+            if (saveDialog.ShowDialog() == true)
+            {
+                try
+                {
+                    SaveSequence(saveDialog.FileName);
+                    System.Windows.MessageBox.Show(
+                        $"Файл сохранён:\n{saveDialog.FileName}",
+                        "Оптимизация",
+                        System.Windows.MessageBoxButton.OK,
+                        System.Windows.MessageBoxImage.Information);
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show(
+                        $"Ошибка сохранения:\n{ex.Message}",
+                        "Ошибка",
+                        System.Windows.MessageBoxButton.OK,
+                        System.Windows.MessageBoxImage.Error);
+                }
+            }
+        }
+        else
+        {
+            System.Windows.MessageBox.Show(
+                "Оптимизация не требуется. Данные уже минимального размера.",
+                "Обработка завершена",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information);
+        }
+    }
+
+    /// <summary>
+    /// Сохраняет последовательность в бинарный файл.
+    /// </summary>
+    private void SaveSequence(string filePath)
+    {
+        using var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write);
+        using var bw = new BinaryWriter(fs);
+
+        foreach (var item in _sequenceItems)
+        {
+            WriteItem(bw, item);
+        }
+
+        bw.Write((byte)0xFF); // End marker
+    }
+
+    /// <summary>
+    /// Записывает один элемент последовательности в бинарный формат.
+    /// </summary>
+    private static void WriteItem(BinaryWriter bw, SequenceItem item)
+    {
+        byte typeByte = (byte)(item.Type + 0x80); // Has time flag
+        bw.Write(typeByte);
+
+        // Time as little-endian int16
+        bw.Write((byte)(item.Time & 0xFF));
+        bw.Write((byte)((item.Time >> 8) & 0xFF));
+
+        switch (item)
+        {
+            case SingleColorItem singleColor:
+                bw.Write(singleColor.Red);
+                bw.Write(singleColor.Green);
+                bw.Write(singleColor.Blue);
+                break;
+
+            case ColorWithIndicesItem colorWithIndices:
+                bw.Write(colorWithIndices.Red);
+                bw.Write(colorWithIndices.Green);
+                bw.Write(colorWithIndices.Blue);
+                bw.Write((byte)colorWithIndices.IndexCount);
+                for (int i = 0; i < colorWithIndices.IndexCount; i++)
+                    bw.Write(colorWithIndices.Indices[i]);
+                break;
+
+            case FullArrayItem fullArray:
+                for (int i = 0; i < fullArray.Colors.Length; i++)
+                {
+                    bw.Write(fullArray.Colors[i].R);
+                    bw.Write(fullArray.Colors[i].G);
+                    bw.Write(fullArray.Colors[i].B);
+                }
+                break;
+
+            case BackgroundWithIndicesItem backgroundWithIndices:
+                bw.Write(backgroundWithIndices.BackgroundRed);
+                bw.Write(backgroundWithIndices.BackgroundGreen);
+                bw.Write(backgroundWithIndices.BackgroundBlue);
+                bw.Write(backgroundWithIndices.LedRed);
+                bw.Write(backgroundWithIndices.LedGreen);
+                bw.Write(backgroundWithIndices.LedBlue);
+                bw.Write((byte)backgroundWithIndices.IndexCount);
+                for (int i = 0; i < backgroundWithIndices.IndexCount; i++)
+                    bw.Write(backgroundWithIndices.Indices[i]);
+                break;
+        }
     }
 }
