@@ -21,51 +21,65 @@ class Program
 
         // Effect 1: Rainbow Cascade (Радужная Каскад) — 40 кадров
         frames.AddRange(EffectRainbowCascade(40));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 2: Center Pulse (Пульсация Центра) — 30 кадров
         frames.AddRange(EffectCenterPulse(30));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 3: Starfield Twinkle (Мерцание Звёзд) — 50 кадров
         frames.AddRange(EffectStarfieldTwinkle(50));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 4: Fire Flicker (Огненное Мерцание) — 40 кадров
         frames.AddRange(EffectFireFlicker(40));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 5: Spiral Galaxy (Спиральная Галактика) — 40 кадров
         frames.AddRange(EffectSpiralGalaxy(40));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 6: Aurora Borealis (Северное Сияние) — 50 кадров
         frames.AddRange(EffectAuroraBorealis(50));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 7: Shooting Star (Падающая Звезда) — 30 кадров
         frames.AddRange(EffectShootingStar(30));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 8: Breathing Chromatic (Дыхание Хроматическое) — 60 кадров
         frames.AddRange(EffectBreathingChromatic(60));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 9: Rotating Gradient (Вращающийся Градиент) — 40 кадров
         frames.AddRange(EffectRotatingGradient(40));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 10: Snowfall Iridescent (Переливающийся Снег) — 50 кадров
         frames.AddRange(EffectSnowfallIridescent(50));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 11: Ocean Wave (Океанская Волна) — 40 кадров
         frames.AddRange(EffectOceanWave(40));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 12: Heartbeat Aurora (Аврора-Пульс) — 40 кадров
         frames.AddRange(EffectHeartbeatAurora(40));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 13: Fireworks Burst (Фейерверк) — 30 кадров
         frames.AddRange(EffectFireworksBurst(30));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 14: Chameleon (Хамелеон) — 50 кадров
         frames.AddRange(EffectChameleon(50));
+        frames.AddRange(CreateBlackFrames(3)); // 300ms пауза
 
         // Effect 15: Color Shimmer (Переливание Цветов) — 60 кадров
         frames.AddRange(EffectColorShimmer(60));
 
         // Write binary
-        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "demo.bin");
+        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../../../../demo.bin");
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
         using var bw = new BinaryWriter(fs);
 
@@ -683,6 +697,18 @@ class Program
 
             result.Add(colors.ToArray());
         }
+        return result;
+    }
+
+    // ===================== BLACK FRAME PAUSE =====================
+
+    /// <summary>Создаёт N кадров с выключенной звездой (300ms на каждый кадр = 100ms × N).</summary>
+    static List<byte[]> CreateBlackFrames(int count)
+    {
+        var result = new List<byte[]>(count);
+        var black = new byte[LedCount * 3]; // все нули
+        for (int i = 0; i < count; i++)
+            result.Add(black);
         return result;
     }
 
