@@ -72,16 +72,9 @@ typedef struct __attribute__((packed)) {
 uint8_t  data[sizeof(LedColorRaw)];
 uint16_t address = 0x0000;
 
-//#define BUFFER_SIZE   sizeof(_data)
-//static_assert(false, "ERROR");
-
 #define STRIP_PIN PB1  // пин ленты
 
 CRGB leds[NUMLEDS];
-
-static inline bool isValidLedIdx(uint8_t idx) {
-    return idx < NUMLEDS;
-}
 
 uint8_t readEepromByte(uint16_t& addr) {
     TinyWireM.beginTransmission(DEVICE_EEPROM);
@@ -127,10 +120,13 @@ void setup() {
     TinyWireM.begin();
     FastLED.addLeds<WS2812, STRIP_PIN, GRB>(leds, NUMLEDS);  // GRB ordering is typical
 
-    fill_solid(leds, NUMLEDS, CRGB::White);
-    FastLED.show();
-    delay(200);
-    
+    byte color = 0;
+    for (byte i = 0; i < 8; i++ ) {
+        color = (color << 1) | 0x010101;
+        fill_solid(leds, NUMLEDS, CRGB::White);
+        FastLED.show();
+        delay(100);
+    }    
     fill_solid(leds, NUMLEDS, CRGB::Black);
     FastLED.show();
     delay(1000);
@@ -159,14 +155,11 @@ void loop() {
             LedColorCount* ptr = reinterpret_cast<LedColorCount*>(data);
             CRGB color = CRGB(ptr->Color.r, ptr->Color.g, ptr->Color.b);
             uint8_t count = ptr->Count;
-<<<<<<< Updated upstream
             if (count) {
                 readEepromData(address, data, count);
             }
             for (uint8_t i = 0; i < count; i++) {
-                if (isValidLedIdx(data[i])) {
-                    leds[data[i]] = color;
-                }
+                leds[data[i]] = color;
             }
             break;
         }
@@ -177,11 +170,6 @@ void loop() {
                 leds[i] = CRGB(ptr->LED[i].r, ptr->LED[i].g, ptr->LED[i].b);
             }
 
-            // LedColor* ptr = reinterpret_cast<LedColor*>(data);
-            // for (int i = 0; i < NUMLEDS; i++) {
-            //     readEepromData(address, data, sizeof(LedColor));
-            //     leds[i] = CRGB(ptr->r, ptr->g, ptr->b);
-            // }
             break;
         }
         case MODE_FILL_COUNT: {
@@ -190,15 +178,12 @@ void loop() {
             CRGB back = CRGB(ptr->Back.r, ptr->Back.g, ptr->Back.b);
             CRGB color = CRGB(ptr->data.Color.r, ptr->data.Color.g, ptr->data.Color.b);
             uint8_t count = ptr->data.Count;
-<<<<<<< Updated upstream
             if (count) {
                 readEepromData(address, data, count);
             }
             fill_solid(leds, NUMLEDS, back);
             for (uint8_t i = 0; i < count; i++) {
-                if (isValidLedIdx(data[i])) {
-                    leds[data[i]] = color;
-                }
+                leds[data[i]] = color;
             }
             break;
         }
