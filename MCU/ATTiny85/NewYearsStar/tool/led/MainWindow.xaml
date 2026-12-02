@@ -91,7 +91,7 @@
         </Style>
     </Window.Resources>
 
-    <Grid IsEnabled="{Binding IsAnimationNotRunning}">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -192,17 +192,32 @@
                             BorderBrush="#27ae60"
                             BorderThickness="1"
                             Cursor="Hand"
-                            Command="{Binding ExecuteCommand}"/>
-                    <Button Content="⏭ Выполнить всё"
+                            Command="{Binding ExecuteCommand}"
+                            IsEnabled="{Binding IsAnimationNotRunning}"/>
+                    <Button x:Name="ExecuteAllButton"
                             Height="30"
                             Padding="10,0"
                             FontSize="12"
-                            Background="#3498db"
                             Foreground="White"
-                            BorderBrush="#2980b9"
                             BorderThickness="1"
-                            Cursor="Hand"
-                            Command="{Binding ExecuteAllCommand}"/>
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="⏭ Выполнить всё"/>
+                                <Setter Property="Background" Value="#3498db"/>
+                                <Setter Property="BorderBrush" Value="#2980b9"/>
+                                <Setter Property="Command" Value="{Binding ExecuteAllCommand}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAnimationRunning}" Value="True">
+                                        <Setter Property="Content" Value="⏹ Остановить"/>
+                                        <Setter Property="Background" Value="#e74c3c"/>
+                                        <Setter Property="BorderBrush" Value="#c0392b"/>
+                                        <Setter Property="Command" Value="{Binding StopCommand}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </StackPanel>
 
                 <DataGrid x:Name="SequenceDataGrid" Grid.Row="5"
@@ -228,7 +243,8 @@
                           RowBackground="White"
                           AlternatingRowBackground="#f5f5f5"
                           SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}"
-                          SelectedIndex="{Binding ExecutingItemIndex, Mode=OneWay}">
+                          SelectedIndex="{Binding ExecutingItemIndex, Mode=OneWay}"
+                          IsEnabled="{Binding IsAnimationNotRunning}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"
@@ -254,7 +270,8 @@
                         BorderBrush="#c73650"
                         BorderThickness="1"
                         Cursor="Hand"
-                        Command="{Binding OptimizeCommand}"/>
+                        Command="{Binding OptimizeCommand}"
+                        IsEnabled="{Binding IsAnimationNotRunning}"/>
             </Grid>
         </Border>
 

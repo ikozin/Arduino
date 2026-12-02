@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -55,6 +56,9 @@ public class LedStarViewModel : INotifyPropertyChanged
 
         // Команда оптимизации
         OptimizeCommand = new RelayCommand(_ => OptimizeSequence());
+
+        // Команда остановки
+        StopCommand = new RelayCommand(_ => _allCts?.Cancel(), _ => IsAnimationRunning);
     }
 
     // ===== Кисть предпросмотра цвета =====
@@ -225,6 +229,10 @@ public class LedStarViewModel : INotifyPropertyChanged
     public ICommand ExecuteAllCommand { get; }
     public ICommand OptimizeCommand { get; }
 
+    /// <summary>Отменяет текущую анимацию "Выполнить всё".</summary>
+    public ICommand StopCommand { get; }
+    private CancellationTokenSource? _allCts;
+
     // ===== Модель =====
 
     /// <summary>Доступ к внутренней модели звезды для рендеринга.</summary>
@@ -377,15 +385,34 @@ public class LedStarViewModel : INotifyPropertyChanged
         if (_sequenceItems.Count == 0)
             return;
 
+        int startIndex = 0;
+
+        if (SelectedSequenceItem is { } selected)
+        {
+            int idx = _sequenceItems.IndexOf(selected);
+            if (idx >= 0)
+                startIndex = idx;
+        }
+
+        _allCts = new CancellationTokenSource();
+        var cts = _allCts;
         IsAnimationRunning = true;
-        ExecutingItemIndex = 0;
+        ExecutingItemIndex = startIndex;
         try
         {
-            for (int i = 0; i < _sequenceItems.Count; i++)
+            for (int i = startIndex; i < _sequenceItems.Count; i++)
             {
+                // Проверяем отмену
+                if (cts.Token.IsCancellationRequested)
+                    return;
+
                 ExecutingItemIndex = i;
                 await ExecuteItemAsync(_sequenceItems[i]);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Остановка по кнопке — не показываем ошибку
         }
         catch (Exception ex)
         {
@@ -397,6 +424,8 @@ public class LedStarViewModel : INotifyPropertyChanged
         }
         finally
         {
+            _allCts?.Dispose();
+            _allCts = null;
             IsAnimationRunning = false;
             ExecutingItemIndex = -1;
         }
