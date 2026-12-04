@@ -61,18 +61,6 @@ public partial class MainWindow : Window
         _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.SelectedLedIndex);
     }
 
-    private void SequenceDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (e.AddedItems.Count > 0 && e.AddedItems[0] is Models.SequenceItem item)
-        {
-            var index = _viewModel.SequenceItems.IndexOf(item);
-            if (index >= 0)
-            {
-                _viewModel.SelectedSequenceIndex = index;
-            }
-        }
-    }
-
     // ===== HEX Input Validation =====
 
     private void HexValue_PreviewTextInput(object sender, TextCompositionEventArgs e)
