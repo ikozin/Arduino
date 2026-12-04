@@ -73,8 +73,16 @@ public partial class MainWindow : Window
             e.NewItems != null && e.NewItems.Count > 0 &&
             _viewModel.SelectedSequenceIndex < 0)
         {
-            // При добавлении элементов выделяем первый
-            _viewModel.SelectedSequenceIndex = 0;
+            // Откладываем выделение до полной отрисовки DataGrid
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                new System.Action(() =>
+                {
+                    if (SequenceDataGrid.Items.Count > 0)
+                    {
+                        SequenceDataGrid.SelectedIndex = 0;
+                    }
+                }),
+                System.Windows.Threading.DispatcherPriority.Loaded);
         }
     }
 
