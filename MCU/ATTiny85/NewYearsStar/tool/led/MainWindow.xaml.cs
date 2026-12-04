@@ -73,10 +73,11 @@ public partial class MainWindow : Window
             e.NewItems != null && e.NewItems.Count > 0)
         {
             // При добавлении элементов выделяем первый, если ничего не выбрано
-            if (_viewModel.SelectedSequenceIndex < 0)
+            if (_viewModel.SelectedSequenceIndex < 0 && SequenceDataGrid != null)
             {
-                // Ждём полной отрисовки DataGrid
-                System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                // Обновляем DataGrid и ждём отрисовку
+                SequenceDataGrid.Items.Refresh();
+                SequenceDataGrid.Dispatcher.Invoke(
                     new System.Action(() =>
                     {
                         if (SequenceDataGrid.Items.Count > 0)
@@ -84,7 +85,7 @@ public partial class MainWindow : Window
                             SequenceDataGrid.SelectedIndex = 0;
                         }
                     }),
-                    System.Windows.Threading.DispatcherPriority.ContextIdle);
+                    System.Windows.Threading.DispatcherPriority.Render);
             }
         }
     }

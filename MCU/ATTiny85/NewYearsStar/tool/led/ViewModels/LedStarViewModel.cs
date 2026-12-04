@@ -275,14 +275,25 @@ public class LedStarViewModel : INotifyPropertyChanged
         get => _selectedSequenceIndex;
         set
         {
-            // Игнорируем -1 от DataGrid при потере фокуса — выделение должно сохраняться
-            if (value == -1) return;
-
             if (_selectedSequenceIndex != value)
             {
                 _selectedSequenceIndex = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(SelectedSequenceItem));
+
+                // Программно устанавливаем SelectedIndex в DataGrid
+                if (value >= 0 && System.Windows.Application.Current.MainWindow is MainWindow mw)
+                {
+                    mw.SequenceDataGrid.Dispatcher.Invoke(
+                        new System.Action(() =>
+                        {
+                            if (mw.SequenceDataGrid.Items.Count > 0 && value < mw.SequenceDataGrid.Items.Count)
+                            {
+                                mw.SequenceDataGrid.SelectedIndex = value;
+                            }
+                        }),
+                        System.Windows.Threading.DispatcherPriority.Render);
+                }
             }
         }
     }
