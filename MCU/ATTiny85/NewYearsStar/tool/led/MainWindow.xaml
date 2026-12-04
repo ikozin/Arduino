@@ -275,7 +275,8 @@
                 </StackPanel>
 
                 <DataGrid x:Name="SequenceDataGrid" Grid.Row="6"
-                           ItemsSource="{Binding SequenceItems}"
+                          SelectionChanged="SequenceDataGrid_SelectionChanged"
+                          ItemsSource="{Binding SequenceItems}"
                            AutoGenerateColumns="False"
                            IsReadOnly="True"
                            SelectionMode="Single"
@@ -297,17 +298,17 @@
                              RowStyle="{StaticResource PersistentSelectedRowStyle}"
                              RowBackground="White"
                            AlternatingRowBackground="#f5f5f5"
-                             SelectedIndex="{Binding SelectedSequenceIndex, Mode=TwoWay}">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Тип"
-                                            Binding="{Binding Type}"
-                                            Width="80"/>
-                        <DataGridTextColumn Header="Время"
-                                            Binding="{Binding Time}"
-                                            Width="50"/>
-                        <DataGridTextColumn Header="Данные"
-                                            Binding="{Binding DataDescription}"
-                                            Width="*"/>
+                              SelectedIndex="{Binding SelectedSequenceIndex, Mode=OneWay}">
+                     <DataGrid.Columns>
+                         <DataGridTextColumn Header="Тип"
+                                             Binding="{Binding Type}"
+                                             Width="80"/>
+                         <DataGridTextColumn Header="Время"
+                                             Binding="{Binding Time}"
+                                             Width="50"/>
+                         <DataGridTextColumn Header="Данные"
+                                             Binding="{Binding DataDescription}"
+                                             Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
 

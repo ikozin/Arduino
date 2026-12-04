@@ -218,11 +218,12 @@ public class LedStarViewModel : INotifyPropertyChanged
             {
                 _executingItemIndex = value;
                 OnPropertyChanged();
-                // Обновляем SelectedSequenceIndex, чтобы DataGrid прокрутил строку
+                // Обновляем SelectedSequenceIndex, чтобы DataGrid прокрутил и выделил строку
                 if (value >= 0 && value < _sequenceItems.Count)
                 {
                     SelectedSequenceIndex = value;
                 }
+                // Не сбрасываем SelectedSequenceIndex при value == -1 — выделение должно сохраняться
             }
         }
     }
@@ -380,6 +381,17 @@ public class LedStarViewModel : INotifyPropertyChanged
             if (_sequenceItems.Count > 0)
             {
                 SelectedSequenceIndex = 0;
+                // Программно устанавливаем SelectedIndex в DataGrid
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                    new System.Action(() =>
+                    {
+                        var mainWindow = System.Windows.Application.Current.MainWindow as MainWindow;
+                        if (mainWindow != null && _sequenceItems.Count > 0)
+                        {
+                            mainWindow.SequenceDataGrid.SelectedIndex = 0;
+                        }
+                    }),
+                    System.Windows.Threading.DispatcherPriority.ContextIdle);
             }
         }
         catch (Exception ex)
@@ -479,11 +491,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             _allCts?.Dispose();
             _allCts = null;
             IsAnimationRunning = false;
-            // Сохраняем выделение на последнем выполненном элементе
-            if (_sequenceItems.Count > 0)
-            {
-                SelectedSequenceIndex = _sequenceItems.Count - 1;
-            }
+            // SelectedSequenceIndex уже установлен на последний элемент через ExecutingItemIndex
             ExecutingItemIndex = -1;
         }
     }
