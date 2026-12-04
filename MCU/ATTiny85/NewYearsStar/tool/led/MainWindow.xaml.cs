@@ -61,40 +61,20 @@ public partial class MainWindow : Window
         _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.SelectedLedIndex);
     }
 
-    // При клике на строку — обновляем SelectedSequenceItem (привязка TwoWay уже работает)
-    // SelectionChanged нужен только для синхронизации при программном изменении
-    private void SequenceDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        // Ничего не делаем — SelectedSequenceItem управляется через привязку
-    }
-
     private void SequenceDataGrid_Loaded(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show("DataGrid Loaded");
         // DataGrid отрисован — подписываемся на добавление элементов
         _viewModel.SequenceItems.CollectionChanged += OnSequenceItemsChanged;
     }
 
     private void OnSequenceItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        MessageBox.Show($"CollectionChanged: Action={e.Action}, Count={e.NewItems?.Count ?? 0}, SelectedItem={_viewModel.SelectedSequenceItem?.GetType().Name ?? "null"}, ItemsCount={_viewModel.SequenceItems.Count}");
         if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add &&
             e.NewItems != null && e.NewItems.Count > 0 &&
-            _viewModel.SelectedSequenceItem == null)
+            _viewModel.SelectedSequenceIndex < 0)
         {
             // При добавлении элементов выделяем первый
-            _viewModel.SelectedSequenceItem = _viewModel.SequenceItems[0];
-            MessageBox.Show($"Set SelectedSequenceItem to: {_viewModel.SequenceItems[0].GetType().Name}");
-            
-            // Устанавливаем SelectedIndex напрямую
-            SequenceDataGrid.Dispatcher.BeginInvoke(
-                new System.Action(() =>
-                {
-                    MessageBox.Show($"Setting SelectedIndex to 0, Items.Count={SequenceDataGrid.Items.Count}");
-                    SequenceDataGrid.SelectedIndex = 0;
-                    MessageBox.Show($"SelectedIndex is now: {SequenceDataGrid.SelectedIndex}");
-                }),
-                System.Windows.Threading.DispatcherPriority.Render);
+            _viewModel.SelectedSequenceIndex = 0;
         }
     }
 
