@@ -294,8 +294,7 @@
                              RowStyle="{StaticResource PersistentSelectedRowStyle}"
                              RowBackground="White"
                            AlternatingRowBackground="#f5f5f5"
-                           SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}"
-                           SelectedIndex="{Binding ExecutingItemIndex, Mode=OneWay}"
+                            SelectedIndex="{Binding SelectedSequenceIndex, Mode=TwoWay}"
                            IsEnabled="{Binding IsAnimationNotRunning}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"

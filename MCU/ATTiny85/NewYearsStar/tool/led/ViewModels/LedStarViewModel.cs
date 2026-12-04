@@ -212,7 +212,19 @@ public class LedStarViewModel : INotifyPropertyChanged
     public int ExecutingItemIndex
     {
         get => _executingItemIndex;
-        private set => SetProperty(ref _executingItemIndex, value);
+        private set
+        {
+            if (_executingItemIndex != value)
+            {
+                _executingItemIndex = value;
+                OnPropertyChanged();
+                // Обновляем SelectedSequenceIndex, чтобы DataGrid прокрутил строку
+                if (value >= 0 && value < _sequenceItems.Count)
+                {
+                    SelectedSequenceIndex = value;
+                }
+            }
+        }
     }
 
     /// <summary>Кисть предпросмотра цвета, замороженная для потокобезопасности.</summary>
@@ -248,7 +260,42 @@ public class LedStarViewModel : INotifyPropertyChanged
     public string CurrentFileName { get; private set; } = string.Empty;
 
     /// <summary>Выбранный элемент последовательности в DataGrid.</summary>
-    public SequenceItem? SelectedSequenceItem { get; set; }
+    public SequenceItem? SelectedSequenceItem
+    {
+        get => _selectedSequenceItem;
+        set
+        {
+            if (_selectedSequenceItem != value)
+            {
+                _selectedSequenceItem = value;
+                _selectedSequenceIndex = value is not null ? _sequenceItems.IndexOf(value) : -1;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SelectedSequenceIndex));
+            }
+        }
+    }
+
+    /// <summary>Индекс выбранного элемента (для привязки к SelectedIndex DataGrid).</summary>
+    private int _selectedSequenceIndex = -1;
+    public int SelectedSequenceIndex
+    {
+        get => _selectedSequenceIndex;
+        set
+        {
+            if (_selectedSequenceIndex != value)
+            {
+                _selectedSequenceIndex = value;
+                _selectedSequenceItem = value >= 0 && value < _sequenceItems.Count
+                    ? _sequenceItems[value]
+                    : null;
+                SelectedSequenceItem = _selectedSequenceItem;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SelectedSequenceIndex));
+            }
+        }
+    }
+
+    private SequenceItem? _selectedSequenceItem;
 
     // ===== Применение цвета =====
 

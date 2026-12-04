@@ -2,6 +2,7 @@ using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace LedStarSimulator.Controls;
 
@@ -18,22 +19,26 @@ public class PersistentSelectionDataGrid : DataGrid
         _preservedSelectedItem = SelectedItem;
         base.OnLostKeyboardFocus(e);
 
+        // Восстанавливаем выделение после завершения привязок
         if (_preservedSelectedItem != null && SelectedIndex == -1)
         {
-            var items = ItemsSource as IEnumerable;
-            if (items != null)
+            Dispatcher.BeginInvoke(new Action(() =>
             {
-                int index = 0;
-                foreach (var item in items)
+                var items = ItemsSource as IEnumerable;
+                if (items != null)
                 {
-                    if (item == _preservedSelectedItem)
+                    int index = 0;
+                    foreach (var item in items)
                     {
-                        SelectedIndex = index;
-                        break;
+                        if (item == _preservedSelectedItem)
+                        {
+                            SelectedIndex = index;
+                            break;
+                        }
+                        index++;
                     }
-                    index++;
                 }
-            }
+            }), DispatcherPriority.ContextIdle);
         }
     }
 
