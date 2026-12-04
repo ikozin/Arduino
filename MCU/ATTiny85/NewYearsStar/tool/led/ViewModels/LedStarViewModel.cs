@@ -381,17 +381,6 @@ public class LedStarViewModel : INotifyPropertyChanged
             if (_sequenceItems.Count > 0)
             {
                 SelectedSequenceIndex = 0;
-                // Программно устанавливаем SelectedIndex в DataGrid
-                System.Windows.Application.Current.Dispatcher.BeginInvoke(
-                    new System.Action(() =>
-                    {
-                        var mainWindow = System.Windows.Application.Current.MainWindow as MainWindow;
-                        if (mainWindow != null && _sequenceItems.Count > 0)
-                        {
-                            mainWindow.SequenceDataGrid.SelectedIndex = 0;
-                        }
-                    }),
-                    System.Windows.Threading.DispatcherPriority.ContextIdle);
             }
         }
         catch (Exception ex)
