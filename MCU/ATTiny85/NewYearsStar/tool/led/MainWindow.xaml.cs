@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using LedStarSimulator.ViewModels;
 using LedStarSimulator.Views;
+using LedStarSimulator.Models;
 
 namespace LedStarSimulator;
 
@@ -58,6 +59,18 @@ public partial class MainWindow : Window
     private void OnStarChanged(object? sender, EventArgs e)
     {
         _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.SelectedLedIndex);
+    }
+
+    private void SequenceDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count > 0 && e.AddedItems[0] is Models.SequenceItem item)
+        {
+            var index = _viewModel.SequenceItems.IndexOf(item);
+            if (index >= 0)
+            {
+                _viewModel.SelectedSequenceIndex = index;
+            }
+        }
     }
 
     // ===== HEX Input Validation =====

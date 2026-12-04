@@ -275,30 +275,31 @@
                     </Button>
                 </StackPanel>
 
-                <controls:PersistentDataGrid x:Name="SequenceDataGrid" Grid.Row="6"
-                           ItemsSource="{Binding SequenceItems}"
-                           AutoGenerateColumns="False"
-                           IsReadOnly="True"
-                           SelectionMode="Single"
-                           RowHeight="28"
-                           FontSize="12"
-                           Background="White"
-                           Foreground="#1a1a1a"
-                           BorderBrush="#e0e0e0"
-                           BorderThickness="1"
-                           GridLinesVisibility="Horizontal"
-                           HeadersVisibility="Column"
-                           CanUserResizeRows="False"
-                           CanUserSortColumns="False"
-                           CanUserAddRows="False"
-                           CanUserDeleteRows="False"
-                           ScrollViewer.VerticalScrollBarVisibility="Auto"
-                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                           ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
-                           RowStyle="{StaticResource PersistentSelectedRowStyle}"
-                           RowBackground="White"
-                           AlternatingRowBackground="#f5f5f5"
-                           SelectedIndex="{Binding SelectedSequenceIndex, Mode=TwoWay}">
+                <DataGrid x:Name="SequenceDataGrid" Grid.Row="6"
+                          SelectionChanged="SequenceDataGrid_SelectionChanged"
+                          ItemsSource="{Binding SequenceItems}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          RowHeight="28"
+                          FontSize="12"
+                          Background="White"
+                          Foreground="#1a1a1a"
+                          BorderBrush="#e0e0e0"
+                          BorderThickness="1"
+                          GridLinesVisibility="Horizontal"
+                          HeadersVisibility="Column"
+                          CanUserResizeRows="False"
+                          CanUserSortColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
+                          RowStyle="{StaticResource PersistentSelectedRowStyle}"
+                          RowBackground="White"
+                          AlternatingRowBackground="#f5f5f5"
+                          SelectedIndex="{Binding SelectedSequenceIndex, Mode=OneWay}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"
@@ -310,7 +311,7 @@
                                             Binding="{Binding DataDescription}"
                                             Width="*"/>
                     </DataGrid.Columns>
-                </controls:PersistentDataGrid>
+                </DataGrid>
 
                 <!-- Кнопка оптимизации -->
                 <Button Grid.Row="7"
