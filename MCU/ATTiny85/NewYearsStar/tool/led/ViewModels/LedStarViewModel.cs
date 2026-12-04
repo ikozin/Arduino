@@ -364,10 +364,15 @@ public class LedStarViewModel : INotifyPropertyChanged
             }
             CurrentFileName = Path.GetFileName(fileName);
             
-            // Выделяем первый элемент после загрузки
+            // Выделяем первый элемент после загрузки — ждём отрисовки DataGrid
             if (_sequenceItems.Count > 0)
             {
-                SelectedSequenceItem = _sequenceItems[0];
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                    new System.Action(() =>
+                    {
+                        SelectedSequenceItem = _sequenceItems[0];
+                    }),
+                    System.Windows.Threading.DispatcherPriority.ContextIdle);
             }
         }
         catch (Exception ex)
