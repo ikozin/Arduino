@@ -51,7 +51,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         OpenFileCommand = new RelayCommand(_ => OpenFile());
 
         // Команды анимации
-        ExecuteCommand = new AsyncRelayCommand(ExecuteSelectedAsync, () => SelectedSequenceIndex >= 0);
+        ExecuteCommand = new AsyncRelayCommand(ExecuteSelectedAsync, () => _selectedSequenceIndex >= 0);
         ExecuteAllCommand = new AsyncRelayCommand(ExecuteAllAsync, () => SequenceItems.Count > 0);
 
         // Команда оптимизации
@@ -218,12 +218,13 @@ public class LedStarViewModel : INotifyPropertyChanged
             {
                 _executingItemIndex = value;
                 OnPropertyChanged();
-                // Обновляем SelectedSequenceIndex, чтобы DataGrid прокрутил и выделил строку
+                // Обновляем индекс, чтобы DataGrid прокрутил и выделил строку
                 if (value >= 0 && value < _sequenceItems.Count)
                 {
-                    SelectedSequenceIndex = value;
+                    _selectedSequenceIndex = value;
+                    OnPropertyChanged(nameof(SelectedSequenceItem));
                 }
-                // Не сбрасываем SelectedSequenceIndex при value == -1 — выделение должно сохраняться
+                // Не сбрасываем индекс при value == -1 — выделение должно сохраняться
             }
         }
     }
@@ -268,21 +269,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             : null;
     }
 
-    /// <summary>Индекс выбранного элемента.</summary>
     private int _selectedSequenceIndex = -1;
-    public int SelectedSequenceIndex
-    {
-        get => _selectedSequenceIndex;
-        set
-        {
-            if (_selectedSequenceIndex != value)
-            {
-                _selectedSequenceIndex = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(SelectedSequenceItem));
-            }
-        }
-    }
 
     // ===== Применение цвета =====
 
@@ -376,7 +363,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             _sequenceItems.Clear();
-            SelectedSequenceIndex = -1;
+            _selectedSequenceIndex = -1;
             CurrentFileName = string.Empty;
             System.Windows.MessageBox.Show(
                 string.Format(ErrorMessages.FileLoadError, ex.Message),
@@ -392,7 +379,7 @@ public class LedStarViewModel : INotifyPropertyChanged
     private void ClearSequence()
     {
         _sequenceItems.Clear();
-        SelectedSequenceIndex = -1;
+        _selectedSequenceIndex = -1;
         CurrentFileName = string.Empty;
     }
 
@@ -401,14 +388,14 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>Выполнить анимацию выбранного элемента.</summary>
     private async Task ExecuteSelectedAsync()
     {
-        if (SelectedSequenceIndex < 0)
+        if (_selectedSequenceIndex < 0)
             return;
 
         IsAnimationRunning = true;
-        ExecutingItemIndex = SelectedSequenceIndex;
+        ExecutingItemIndex = _selectedSequenceIndex;
         try
         {
-            await ExecuteItemAsync(_sequenceItems[SelectedSequenceIndex]);
+            await ExecuteItemAsync(_sequenceItems[_selectedSequenceIndex]);
         }
         catch (Exception ex)
         {
@@ -431,7 +418,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         if (_sequenceItems.Count == 0)
             return;
 
-        int startIndex = SelectedSequenceIndex >= 0 ? SelectedSequenceIndex : 0;
+        int startIndex = _selectedSequenceIndex >= 0 ? _selectedSequenceIndex : 0;
 
         _allCts = new CancellationTokenSource();
         var cts = _allCts;
@@ -469,7 +456,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             // Сохраняем выделение на последнем выполненном элементе
             if (_sequenceItems.Count > 0)
             {
-                SelectedSequenceIndex = _sequenceItems.Count - 1;
+                _selectedSequenceIndex = _sequenceItems.Count - 1;
             }
             ExecutingItemIndex = -1;
         }

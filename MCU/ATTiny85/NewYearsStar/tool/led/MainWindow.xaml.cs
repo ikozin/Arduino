@@ -71,7 +71,7 @@ public partial class MainWindow : Window
     {
         if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add &&
             e.NewItems != null && e.NewItems.Count > 0 &&
-            _viewModel.SelectedSequenceIndex < 0)
+            _viewModel.SelectedSequenceItem == null)
         {
             // Откладываем выделение до полной отрисовки DataGrid
             System.Windows.Application.Current.Dispatcher.BeginInvoke(
@@ -79,10 +79,11 @@ public partial class MainWindow : Window
                 {
                     if (SequenceDataGrid.Items.Count > 0)
                     {
+                        SequenceDataGrid.ScrollIntoView(SequenceDataGrid.Items[0]);
                         SequenceDataGrid.SelectedIndex = 0;
                     }
                 }),
-                System.Windows.Threading.DispatcherPriority.Loaded);
+                System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
     }
 

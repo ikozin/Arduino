@@ -242,7 +242,7 @@
                     </Button>
                 </StackPanel>
 
-                <controls:PersistentDataGrid x:Name="SequenceDataGrid" Grid.Row="6"
+                <DataGrid x:Name="SequenceDataGrid" Grid.Row="6"
                             Loaded="SequenceDataGrid_Loaded"
                             ItemsSource="{Binding SequenceItems}"
                             AutoGenerateColumns="False"
@@ -264,8 +264,7 @@
                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
                             ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
                             RowBackground="White"
-                            AlternatingRowBackground="#f5f5f5"
-                            SelectedIndex="{Binding SelectedSequenceIndex, Mode=TwoWay}">
+                            AlternatingRowBackground="#f5f5f5">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"
@@ -277,7 +276,7 @@
                                             Binding="{Binding DataDescription}"
                                             Width="*"/>
                     </DataGrid.Columns>
-                </controls:PersistentDataGrid>
+                </DataGrid>
 
                 <!-- Кнопка оптимизации -->
                 <Button Grid.Row="7"
