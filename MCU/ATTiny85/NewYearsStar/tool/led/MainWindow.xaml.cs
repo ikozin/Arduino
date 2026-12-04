@@ -85,6 +85,16 @@ public partial class MainWindow : Window
             // При добавлении элементов выделяем первый
             _viewModel.SelectedSequenceItem = _viewModel.SequenceItems[0];
             MessageBox.Show($"Set SelectedSequenceItem to: {_viewModel.SequenceItems[0].GetType().Name}");
+            
+            // Устанавливаем SelectedIndex напрямую
+            SequenceDataGrid.Dispatcher.BeginInvoke(
+                new System.Action(() =>
+                {
+                    MessageBox.Show($"Setting SelectedIndex to 0, Items.Count={SequenceDataGrid.Items.Count}");
+                    SequenceDataGrid.SelectedIndex = 0;
+                    MessageBox.Show($"SelectedIndex is now: {SequenceDataGrid.SelectedIndex}");
+                }),
+                System.Windows.Threading.DispatcherPriority.Render);
         }
     }
 
