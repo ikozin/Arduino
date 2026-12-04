@@ -243,6 +243,7 @@
                 </StackPanel>
 
                 <controls:PersistentDataGrid x:Name="SequenceDataGrid" Grid.Row="6"
+                            Loaded="SequenceDataGrid_Loaded"
                             SelectionChanged="SequenceDataGrid_SelectionChanged"
                             ItemsSource="{Binding SequenceItems}"
                             AutoGenerateColumns="False"

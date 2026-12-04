@@ -68,8 +68,26 @@ public partial class MainWindow : Window
         // Ничего не делаем — SelectedSequenceItem управляется через привязку
     }
 
+    private void SequenceDataGrid_Loaded(object sender, RoutedEventArgs e)
+    {
+        // DataGrid отрисован — подписываемся на добавление элементов
+        _viewModel.SequenceItems.CollectionChanged += OnSequenceItemsChanged;
+    }
+
+    private void OnSequenceItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add &&
+            e.NewItems != null && e.NewItems.Count > 0 &&
+            _viewModel.SelectedSequenceItem == null)
+        {
+            // При добавлении элементов выделяем первый
+            _viewModel.SelectedSequenceItem = _viewModel.SequenceItems[0];
+        }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
+        _viewModel.SequenceItems.CollectionChanged -= OnSequenceItemsChanged;
         _viewModel.PropertyChanged -= _viewModelPropertyChanged;
         _starRenderer.ClearCache();
         base.OnClosed(e);
