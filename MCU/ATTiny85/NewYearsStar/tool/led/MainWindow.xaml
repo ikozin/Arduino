@@ -186,6 +186,7 @@
 
                 <!-- Кнопка открытия файла -->
                 <Button Grid.Row="1"
+                        Focusable="False"
                         Content="📂 Открыть файл"
                         Height="36"
                         Margin="0,0,0,6"
@@ -200,6 +201,7 @@
 
                 <!-- Кнопка очистки -->
                 <Button Grid.Row="2"
+                        Focusable="False"
                         Content="🗑 Очистить"
                         Height="32"
                         Margin="0,0,0,12"
@@ -234,6 +236,7 @@
                             Orientation="Horizontal"
                             Margin="0,0,0,8">
                     <Button Content="▶ Выполнить"
+                            Focusable="False"
                             Height="30"
                             Margin="0,0,6,0"
                             Padding="10,0"
@@ -246,6 +249,7 @@
                             Command="{Binding ExecuteCommand}"
                             IsEnabled="{Binding IsAnimationNotRunning}"/>
                     <Button x:Name="ExecuteAllButton"
+                            Focusable="False"
                             Height="30"
                             Padding="10,0"
                             FontSize="12"
@@ -311,6 +315,7 @@
 
                 <!-- Кнопка оптимизации -->
                 <Button Grid.Row="7"
+                        Focusable="False"
                         Content="⚡ Оптимизировать"
                         Height="32"
                         Margin="0,10,0,0"
