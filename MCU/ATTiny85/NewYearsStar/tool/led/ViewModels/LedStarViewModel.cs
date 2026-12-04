@@ -282,6 +282,9 @@ public class LedStarViewModel : INotifyPropertyChanged
         get => _selectedSequenceIndex;
         set
         {
+            // Игнорируем -1 от DataGrid при потере фокуса — выделение должно сохраняться
+            if (value == -1) return;
+
             if (_selectedSequenceIndex != value)
             {
                 _selectedSequenceIndex = value;
