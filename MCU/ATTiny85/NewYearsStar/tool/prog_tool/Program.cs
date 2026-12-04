@@ -34,23 +34,10 @@ internal class Program
     public static byte[] ray_3 = [0, 9, 10, 11, 12, 13];
     public static byte[] ray_4 = [0, 13, 14, 15, 16, 17];
 
-    public enum MemoryChip: int
-    {
-        AT24LC32 = 4096,
-        AT24LC64 = 8192,
-        AT24LC128 = 16384,
-        AT24LC256 = 32768,
-        AT24LC512 = 65536
-    }
-
     public static void Main()
     {
-        int size = (int)MemoryChip.AT24LC512;
-        var buffer = new byte[size];
         Console.WriteLine("Srart");
-        using MemoryStream ms = new(buffer);
-        for (int i = 0; i < size; i++) ms.WriteByte(0xFF);
-        ms.Position = 0;
+        using MemoryStream ms = new();
         using BinaryWriter writer = new(ms);
 
         WaveOut(writer, 150, Color.Red, Color.Magenta);
@@ -159,27 +146,7 @@ internal class Program
         StripTool.Get<StripRaw>(100, Color.Black).Set(Color.Blue, star_ring_0).Set(Color.Blue, star_ring_2).Save(writer);
         StripTool.Get<StripRaw>(100, Color.Black).Set(Color.Blue, star_ring_1).Set(Color.Blue, star_ring_3).Save(writer);
 
-
-        //StripTool.Get<StripFill>(1000, Color.Black).Save(writer);
-
-        for (int i = 0; i < 256; i++)
-        {
-            StripTool.Get<StripFill>(1, Color.FromArgb(255, i, i, 0)).Save(writer);
-        }
-        //StripTool.Get<StripFill>(500, Color.FromArgb(255, 255, 255, 0)).Save(writer);
-
-        StripTool.Get<StripFill>(1000, Color.Black).Save(writer);
-
-        for (int i = 0; i < 128; i += 16)
-        {
-            StripTool.Get<StripFill>(1000, Color.FromArgb(0, 255, 255 - i, 0)).Save(writer);
-        }
-
-        StripTool.Get<StripFill>(1000, Color.Black).Save(writer);
-        StripTool.Get<StripFill>(1000, Color.Orange).Save(writer);
-
-
-        using (FileStream file = File.Create("AT24LC512.bin"))
+        using (FileStream file = File.Create("../led/AT24LC512.bin"))
         {
             ms.Position = 0;
             ms.CopyTo(file);

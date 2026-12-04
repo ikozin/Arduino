@@ -10,13 +10,11 @@ namespace LedStarSimulator.ViewModels;
 /// </summary>
 public static partial class FileParser
 {
-    /// <summary>Размер FullArray: 21 LED × 3 байта (R,G,B).</summary>
-    private const int SizeFullArray = StarConfig.LedCount * 3; // 63
-
     /// <summary>
     /// Оптимизирует последовательность:
     /// 1. Сливают подряд идущие элементы с Time == 0 (подготовительные кадры).
-    /// 2. Заменяет FullArray на более компактные типы.
+    /// 2. Преобразует FullArray в более компактные типы.
+    /// 3. Сливают соседние элементы с одинаковыми данными.
     /// Возвращает true, если были внесены изменения.
     /// </summary>
     public static bool Optimize(ObservableCollection<SequenceItem> items)
@@ -40,31 +38,40 @@ public static partial class FileParser
             }
         }
 
+        // 3. Слияние соседних элементов с одинаковыми данными
+        changed |= MergeAdjacentItems(items);
+
         return changed;
     }
 
     /// <summary>
-    /// Сливают подряд идущие элементы с Time == 0 в один элемент.
+    /// Сливает подряд идущие элементы с Time == 0 в один элемент.
     /// Подготовительные кадры не отображаются визуально — важен только их итоговый результат.
     /// </summary>
     private static bool MergePreparatoryFrames(ObservableCollection<SequenceItem> items)
     {
         bool changed = false;
-        int count = items.Count;
+        int i = 0;
 
-        for (int i = 0; i < count; i++)
+        while (i < items.Count)
         {
             if (items[i].Time != 0)
+            {
+                i++;
                 continue;
+            }
 
             // Ищем конец последовательности Time == 0
             int j = i + 1;
-            while (j < count && items[j].Time == 0)
+            while (j < items.Count && items[j].Time == 0)
                 j++;
 
             // Если только один элемент — слияние не нужно
             if (j == i + 1)
+            {
+                i++;
                 continue;
+            }
 
             // i..j-1 — подряд идущие элементы с Time == 0
             // Удаляем все кроме последнего (он задаёт итоговое состояние)
@@ -72,7 +79,7 @@ public static partial class FileParser
                 items.RemoveAt(k);
 
             changed = true;
-            i = -1; // Пересчитываем индекс после RemoveAt (i++ в цикле)
+            // i остаётся на месте — проверяем эту же позицию заново
         }
 
         return changed;
@@ -214,6 +221,108 @@ public static partial class FileParser
     // ──────────────────────────────────────────────
     // Вспомогательные методы
     // ──────────────────────────────────────────────
+
+    /// <summary>
+    /// Сливают соседние элементы с одинаковыми данными.
+    /// SingleColor + SingleColor (один цвет) → один элемент.
+    /// BackgroundWithIndices + BackgroundWithIndices (один фон) → один элемент.
+    /// ColorWithIndices + ColorWithIndices (один цвет, индексы-подмножество) → один элемент.
+    /// </summary>
+    private static bool MergeAdjacentItems(ObservableCollection<SequenceItem> items)
+    {
+        bool changed = false;
+        int i = 0;
+
+        while (i < items.Count - 1)
+        {
+            var current = items[i];
+            var next = items[i + 1];
+            bool merged = false;
+
+            // SingleColor + SingleColor (один цвет)
+            if (current is SingleColorItem sc1 && next is SingleColorItem sc2 &&
+                sc1.Red == sc2.Red && sc1.Green == sc2.Green && sc1.Blue == sc2.Blue)
+            {
+                items[i] = new SingleColorItem
+                {
+                    Type = SequenceItemType.SingleColor,
+                    Time = (short)(sc1.Time + sc2.Time),
+                    Red = sc2.Red,
+                    Green = sc2.Green,
+                    Blue = sc2.Blue
+                };
+                items.RemoveAt(i + 1);
+                merged = true;
+            }
+
+            // BackgroundWithIndices + BackgroundWithIndices (один фон и один цвет LED, индексы-подмножество)
+            if (!merged && current is BackgroundWithIndicesItem bw1 && next is BackgroundWithIndicesItem bw2 &&
+                bw1.BackgroundRed == bw2.BackgroundRed &&
+                bw1.BackgroundGreen == bw2.BackgroundGreen &&
+                bw1.BackgroundBlue == bw2.BackgroundBlue &&
+                bw1.LedRed == bw2.LedRed &&
+                bw1.LedGreen == bw2.LedGreen &&
+                bw1.LedBlue == bw2.LedBlue)
+            {
+                // Проверяем, что индексы первого — подмножество второго
+                bool isSubset = bw1.Indices.All(idx => bw2.Indices.Any(jdx => jdx == idx));
+                if (isSubset)
+                {
+                    // Индексы одинаковые — просто объединяем время
+                    items[i] = new BackgroundWithIndicesItem
+                    {
+                        Type = SequenceItemType.BackgroundWithIndices,
+                        Time = (short)(bw1.Time + bw2.Time),
+                        BackgroundRed = bw2.BackgroundRed,
+                        BackgroundGreen = bw2.BackgroundGreen,
+                        BackgroundBlue = bw2.BackgroundBlue,
+                        LedRed = bw2.LedRed,
+                        LedGreen = bw2.LedGreen,
+                        LedBlue = bw2.LedBlue,
+                        IndexCount = bw2.IndexCount,
+                        Indices = bw2.Indices
+                    };
+                    items.RemoveAt(i + 1);
+                    merged = true;
+                }
+            }
+
+            // ColorWithIndices + ColorWithIndices (один цвет, индексы-подмножество)
+            if (!merged && current is ColorWithIndicesItem cw1 && next is ColorWithIndicesItem cw2 &&
+                cw1.Red == cw2.Red && cw1.Green == cw2.Green && cw1.Blue == cw2.Blue)
+            {
+                // Проверяем, что индексы первого — подмножество второго
+                bool isSubset = cw1.Indices.All(idx => cw2.Indices.Any(jdx => jdx == idx));
+                if (isSubset)
+                {
+                    items[i] = new ColorWithIndicesItem
+                    {
+                        Type = SequenceItemType.ColorWithIndices,
+                        Time = (short)(cw1.Time + cw2.Time),
+                        Red = cw2.Red,
+                        Green = cw2.Green,
+                        Blue = cw2.Blue,
+                        IndexCount = cw2.IndexCount,
+                        Indices = cw2.Indices
+                    };
+                    items.RemoveAt(i + 1);
+                    merged = true;
+                }
+            }
+
+            if (merged)
+            {
+                changed = true;
+                // Не увеличиваем i — проверяем эту же позицию заново
+            }
+            else
+            {
+                i++;
+            }
+        }
+
+        return changed;
+    }
 
     /// <summary>
     /// Группирует LED по цветам, возвращая словарь: цвет → список индексов.

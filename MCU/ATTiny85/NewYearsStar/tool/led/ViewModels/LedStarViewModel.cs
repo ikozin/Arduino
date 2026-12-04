@@ -59,6 +59,9 @@ public class LedStarViewModel : INotifyPropertyChanged
 
         // Команда остановки
         StopCommand = new RelayCommand(_ => _allCts?.Cancel(), _ => IsAnimationRunning);
+
+        // Команда очистки
+        ClearCommand = new RelayCommand(_ => ClearSequence(), _ => SequenceItems.Count > 0 && IsAnimationNotRunning);
     }
 
     // ===== Кисть предпросмотра цвета =====
@@ -228,6 +231,7 @@ public class LedStarViewModel : INotifyPropertyChanged
     public ICommand ExecuteCommand { get; }
     public ICommand ExecuteAllCommand { get; }
     public ICommand OptimizeCommand { get; }
+    public ICommand ClearCommand { get; }
 
     /// <summary>Отменяет текущую анимацию "Выполнить всё".</summary>
     public ICommand StopCommand { get; }
@@ -256,7 +260,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         _star.Red = r;
         _star.Green = g;
         _star.Blue = b;
-        _star.UpdateColors();
+        _star.SetAllColors((byte)r, (byte)g, (byte)b);
         UpdateHexFromModel();
         OnPropertyChanged(nameof(Red));
         OnPropertyChanged(nameof(Green));
@@ -295,7 +299,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             _star.Red = (color >> 16) & 0xFF;
             _star.Green = (color >> 8) & 0xFF;
             _star.Blue = color & 0xFF;
-            _star.UpdateColors();
+            _star.SetAllColors((byte)((color >> 16) & 0xFF), (byte)((color >> 8) & 0xFF), (byte)(color & 0xFF));
             SyncFromModel();
         }
         else if (hex.Length == 6)
@@ -327,7 +331,6 @@ public class LedStarViewModel : INotifyPropertyChanged
         try
         {
             var fileName = dialog.FileName;
-            _sequenceItems.Clear();
             SelectedSequenceItem = null;
 
             var parsedItems = FileParser.Parse(fileName);
@@ -348,6 +351,16 @@ public class LedStarViewModel : INotifyPropertyChanged
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Error);
         }
+    }
+
+    // ===== Очистка =====
+
+    /// <summary>Очищает загруженную последовательность.</summary>
+    private void ClearSequence()
+    {
+        _sequenceItems.Clear();
+        SelectedSequenceItem = null;
+        CurrentFileName = string.Empty;
     }
 
     // ===== Анимация =====
@@ -457,10 +470,8 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>Выполняет одиночный цвет.</summary>
     private void ExecuteSingleColor(SingleColorItem item)
     {
-        _star.Red = item.Red;
-        _star.Green = item.Green;
-        _star.Blue = item.Blue;
-        _star.UpdateColors();
+        _star.AllLedsMode = true;
+        _star.SetAllColors((byte)item.Red, (byte)item.Green, (byte)item.Blue);
         SyncFromModel();
     }
 
@@ -472,7 +483,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         {
             _star.SetLedColor(item.Indices[i], color);
         }
-        _star.UpdateColors();
+        _star.FireChanged();
     }
 
     /// <summary>Выполняет полный массив.</summary>
@@ -483,7 +494,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             var c = item.Colors[i];
             _star.SetLedColor(i, Color.FromRgb(c.R, c.G, c.B));
         }
-        _star.UpdateColors();
+        _star.FireChanged();
     }
 
     /// <summary>Выполняет цвет фона + цвет LED с массивом индексов.</summary>
@@ -492,17 +503,14 @@ public class LedStarViewModel : INotifyPropertyChanged
         var bg = Color.FromRgb(item.BackgroundRed, item.BackgroundGreen, item.BackgroundBlue);
         var led = Color.FromRgb(item.LedRed, item.LedGreen, item.LedBlue);
 
-        // Устанавливаем цвет фона (все LED)
         for (int i = 0; i < _star.Count; i++)
             _star.SetLedColor(i, bg);
-        _star.UpdateColors();
 
-        // Устанавливаем цвет LED для выбранных индексов
         for (int i = 0; i < item.Indices.Length; i++)
         {
             _star.SetLedColor(item.Indices[i], led);
         }
-        _star.UpdateColors();
+        _star.FireChanged();
     }
 
     // ===== Оптимизация =====
