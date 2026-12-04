@@ -2,7 +2,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:viewmodels="clr-namespace:LedStarSimulator.ViewModels"
-        xmlns:controls="clr-namespace:LedStarSimulator.Controls"
         Title="LED Star Simulator"
         Width="1050" Height="700"
         WindowStartupLocation="CenterScreen"
@@ -275,7 +274,7 @@
                     </Button>
                 </StackPanel>
 
-                <controls:PersistentSelectionDataGrid x:Name="SequenceDataGrid" Grid.Row="6"
+                <DataGrid x:Name="SequenceDataGrid" Grid.Row="6"
                            ItemsSource="{Binding SequenceItems}"
                            AutoGenerateColumns="False"
                            IsReadOnly="True"
@@ -310,7 +309,7 @@
                                             Binding="{Binding DataDescription}"
                                             Width="*"/>
                     </DataGrid.Columns>
-                </controls:PersistentSelectionDataGrid>
+                </DataGrid>
 
                 <!-- Кнопка оптимизации -->
                 <Button Grid.Row="7"
