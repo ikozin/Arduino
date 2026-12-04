@@ -51,7 +51,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         OpenFileCommand = new RelayCommand(_ => OpenFile());
 
         // Команды анимации
-        ExecuteCommand = new AsyncRelayCommand(ExecuteSelectedAsync, () => _selectedSequenceIndex >= 0);
+        ExecuteCommand = new AsyncRelayCommand(ExecuteSelectedAsync, () => SelectedSequenceItem is not null);
         ExecuteAllCommand = new AsyncRelayCommand(ExecuteAllAsync, () => SequenceItems.Count > 0);
 
         // Команда оптимизации
@@ -218,12 +218,12 @@ public class LedStarViewModel : INotifyPropertyChanged
             {
                 _executingItemIndex = value;
                 OnPropertyChanged();
-                // Обновляем SelectedSequenceIndex, чтобы DataGrid прокрутил и выделил строку
+                // Обновляем SelectedSequenceItem, чтобы DataGrid прокрутил и выделил строку
                 if (value >= 0 && value < _sequenceItems.Count)
                 {
-                    SelectedSequenceIndex = value;
+                    SelectedSequenceItem = _sequenceItems[value];
                 }
-                // Не сбрасываем SelectedSequenceIndex при value == -1 — выделение должно сохраняться
+                // Не сбрасываем SelectedSequenceItem при value == -1 — выделение должно сохраняться
             }
         }
     }
@@ -261,39 +261,16 @@ public class LedStarViewModel : INotifyPropertyChanged
     public string CurrentFileName { get; private set; } = string.Empty;
 
     /// <summary>Выбранный элемент последовательности в DataGrid.</summary>
+    private SequenceItem? _selectedSequenceItem;
     public SequenceItem? SelectedSequenceItem
     {
-        get => _selectedSequenceIndex >= 0 && _selectedSequenceIndex < _sequenceItems.Count
-            ? _sequenceItems[_selectedSequenceIndex]
-            : null;
-    }
-
-    /// <summary>Индекс выбранного элемента (для привязки к SelectedIndex DataGrid).</summary>
-    private int _selectedSequenceIndex = -1;
-    public int SelectedSequenceIndex
-    {
-        get => _selectedSequenceIndex;
+        get => _selectedSequenceItem;
         set
         {
-            if (_selectedSequenceIndex != value)
+            if (_selectedSequenceItem != value)
             {
-                _selectedSequenceIndex = value;
+                _selectedSequenceItem = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(SelectedSequenceItem));
-
-                // Программно устанавливаем SelectedIndex в DataGrid
-                if (value >= 0 && System.Windows.Application.Current.MainWindow is MainWindow mw)
-                {
-                    mw.SequenceDataGrid.Dispatcher.Invoke(
-                        new System.Action(() =>
-                        {
-                            if (mw.SequenceDataGrid.Items.Count > 0 && value < mw.SequenceDataGrid.Items.Count)
-                            {
-                                mw.SequenceDataGrid.SelectedIndex = value;
-                            }
-                        }),
-                        System.Windows.Threading.DispatcherPriority.Render);
-                }
             }
         }
     }
@@ -379,7 +356,6 @@ public class LedStarViewModel : INotifyPropertyChanged
         try
         {
             var fileName = dialog.FileName;
-            _selectedSequenceIndex = -1;
 
             var parsedItems = FileParser.Parse(fileName);
             foreach (var item in parsedItems)
@@ -391,13 +367,13 @@ public class LedStarViewModel : INotifyPropertyChanged
             // Выделяем первый элемент после загрузки
             if (_sequenceItems.Count > 0)
             {
-                SelectedSequenceIndex = 0;
+                SelectedSequenceItem = _sequenceItems[0];
             }
         }
         catch (Exception ex)
         {
             _sequenceItems.Clear();
-            _selectedSequenceIndex = -1;
+            SelectedSequenceItem = null;
             CurrentFileName = string.Empty;
             System.Windows.MessageBox.Show(
                 string.Format(ErrorMessages.FileLoadError, ex.Message),
@@ -413,9 +389,7 @@ public class LedStarViewModel : INotifyPropertyChanged
     private void ClearSequence()
     {
         _sequenceItems.Clear();
-        _selectedSequenceIndex = -1;
-        OnPropertyChanged(nameof(SelectedSequenceItem));
-        OnPropertyChanged(nameof(SelectedSequenceIndex));
+        SelectedSequenceItem = null;
         CurrentFileName = string.Empty;
     }
 
@@ -424,14 +398,14 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>Выполнить анимацию выбранного элемента.</summary>
     private async Task ExecuteSelectedAsync()
     {
-        if (_selectedSequenceIndex < 0 || _selectedSequenceIndex >= _sequenceItems.Count)
+        if (SelectedSequenceItem is null)
             return;
 
         IsAnimationRunning = true;
-        ExecutingItemIndex = _selectedSequenceIndex;
+        ExecutingItemIndex = _sequenceItems.IndexOf(SelectedSequenceItem);
         try
         {
-            await ExecuteItemAsync(_sequenceItems[_selectedSequenceIndex]);
+            await ExecuteItemAsync(SelectedSequenceItem);
         }
         catch (Exception ex)
         {
@@ -454,9 +428,13 @@ public class LedStarViewModel : INotifyPropertyChanged
         if (_sequenceItems.Count == 0)
             return;
 
-        int startIndex = _selectedSequenceIndex >= 0 && _selectedSequenceIndex < _sequenceItems.Count
-            ? _selectedSequenceIndex
-            : 0;
+        int startIndex = 0;
+        if (SelectedSequenceItem is { } selected)
+        {
+            int idx = _sequenceItems.IndexOf(selected);
+            if (idx >= 0)
+                startIndex = idx;
+        }
 
         _allCts = new CancellationTokenSource();
         var cts = _allCts;
@@ -491,7 +469,11 @@ public class LedStarViewModel : INotifyPropertyChanged
             _allCts?.Dispose();
             _allCts = null;
             IsAnimationRunning = false;
-            // SelectedSequenceIndex уже установлен на последний элемент через ExecutingItemIndex
+            // Сохраняем выделение на последнем выполненном элементе
+            if (_sequenceItems.Count > 0)
+            {
+                SelectedSequenceItem = _sequenceItems[_sequenceItems.Count - 1];
+            }
             ExecutingItemIndex = -1;
         }
     }

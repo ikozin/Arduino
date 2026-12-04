@@ -9,7 +9,7 @@ using LedStarSimulator.Models;
 namespace LedStarSimulator;
 
 /// <summary>
-/// Interaction logic for MainWindow.xaml
+/// Interaction logic for MainWindow
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -61,50 +61,15 @@ public partial class MainWindow : Window
         _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.SelectedLedIndex);
     }
 
-    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
-    {
-        // Подписываемся на добавление элементов
-        _viewModel.SequenceItems.CollectionChanged += OnSequenceItemsChanged;
-    }
-
-    private void OnSequenceItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add &&
-            e.NewItems != null && e.NewItems.Count > 0)
-        {
-            // При добавлении элементов выделяем первый, если ничего не выбрано
-            if (_viewModel.SelectedSequenceIndex < 0 && SequenceDataGrid != null)
-            {
-                // Обновляем DataGrid и ждём отрисовку
-                SequenceDataGrid.Items.Refresh();
-                SequenceDataGrid.Dispatcher.Invoke(
-                    new System.Action(() =>
-                    {
-                        if (SequenceDataGrid.Items.Count > 0)
-                        {
-                            SequenceDataGrid.SelectedIndex = 0;
-                        }
-                    }),
-                    System.Windows.Threading.DispatcherPriority.Render);
-            }
-        }
-    }
-
+    // При клике на строку — обновляем SelectedSequenceItem (привязка TwoWay уже работает)
+    // SelectionChanged нужен только для синхронизации при программном изменении
     private void SequenceDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.AddedItems.Count > 0 && e.AddedItems[0] is Models.SequenceItem item)
-        {
-            var index = _viewModel.SequenceItems.IndexOf(item);
-            if (index >= 0)
-            {
-                _viewModel.SelectedSequenceIndex = index;
-            }
-        }
+        // Ничего не делаем — SelectedSequenceItem управляется через привязку
     }
 
     protected override void OnClosed(EventArgs e)
     {
-        _viewModel.SequenceItems.CollectionChanged -= OnSequenceItemsChanged;
         _viewModel.PropertyChanged -= _viewModelPropertyChanged;
         _starRenderer.ClearCache();
         base.OnClosed(e);

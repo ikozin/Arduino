@@ -6,8 +6,7 @@
         Title="LED Star Simulator"
         Width="1050" Height="700"
         WindowStartupLocation="CenterScreen"
-        Background="#1a1a2e"
-        Loaded="MainWindow_Loaded">
+        Background="#1a1a2e">
 
     <Window.Resources>
         <!-- Заголовок секции -->
@@ -265,7 +264,8 @@
                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
                             ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
                             RowBackground="White"
-                            AlternatingRowBackground="#f5f5f5">
+                            AlternatingRowBackground="#f5f5f5"
+                            SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"
