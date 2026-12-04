@@ -91,39 +91,6 @@
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
         </Style>
 
-        <!-- Строка DataGrid: выделение видно всегда, в стиле Windows -->
-        <Style x:Key="PersistentSelectedRowStyle" TargetType="DataGridRow">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="DataGridRow">
-                        <Border x:Name="RowBorder"
-                                Background="White"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                SnapsToDevicePixels="True">
-                            <SelectiveScrollingGrid>
-                                <SelectiveScrollingGrid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </SelectiveScrollingGrid.ColumnDefinitions>
-                                <DataGridRowHeader Grid.Column="0"
-                                                   SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
-                                                   Visibility="Collapsed"/>
-                                <DataGridCellsPresenter Grid.Column="1"
-                                                        ItemsPanel="{TemplateBinding ItemsPanel}"
-                                                        SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                            </SelectiveScrollingGrid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </Window.Resources>
 
     <Grid>
@@ -294,11 +261,10 @@
                            CanUserDeleteRows="False"
                            ScrollViewer.VerticalScrollBarVisibility="Auto"
                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                           ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
-                           RowStyle="{StaticResource PersistentSelectedRowStyle}"
-                           RowBackground="White"
-                           AlternatingRowBackground="#f5f5f5"
-                           SelectedIndex="{Binding SelectedSequenceIndex, Mode=TwoWay}">
+                          ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
+                          RowBackground="White"
+                          AlternatingRowBackground="#f5f5f5"
+                          SelectedIndex="{Binding SelectedSequenceIndex, Mode=TwoWay}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"
