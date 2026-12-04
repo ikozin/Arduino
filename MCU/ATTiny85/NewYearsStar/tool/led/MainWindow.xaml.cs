@@ -61,6 +61,54 @@ public partial class MainWindow : Window
         _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.SelectedLedIndex);
     }
 
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        // Подписываемся на добавление элементов
+        _viewModel.SequenceItems.CollectionChanged += OnSequenceItemsChanged;
+    }
+
+    private void OnSequenceItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add &&
+            e.NewItems != null && e.NewItems.Count > 0)
+        {
+            // При добавлении элементов выделяем первый, если ничего не выбрано
+            if (_viewModel.SelectedSequenceIndex < 0)
+            {
+                // Ждём полной отрисовки DataGrid
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                    new System.Action(() =>
+                    {
+                        if (SequenceDataGrid.Items.Count > 0)
+                        {
+                            SequenceDataGrid.SelectedIndex = 0;
+                        }
+                    }),
+                    System.Windows.Threading.DispatcherPriority.ContextIdle);
+            }
+        }
+    }
+
+    private void SequenceDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count > 0 && e.AddedItems[0] is Models.SequenceItem item)
+        {
+            var index = _viewModel.SequenceItems.IndexOf(item);
+            if (index >= 0)
+            {
+                _viewModel.SelectedSequenceIndex = index;
+            }
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _viewModel.SequenceItems.CollectionChanged -= OnSequenceItemsChanged;
+        _viewModel.PropertyChanged -= _viewModelPropertyChanged;
+        _starRenderer.ClearCache();
+        base.OnClosed(e);
+    }
+
     // ===== HEX Input Validation =====
 
     private void HexValue_PreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -78,12 +126,5 @@ public partial class MainWindow : Window
         {
             _viewModel.HexValue = HexValidator.FormatHex((byte)_viewModel.Star.Red, (byte)_viewModel.Star.Green, (byte)_viewModel.Star.Blue);
         }
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        _viewModel.PropertyChanged -= _viewModelPropertyChanged;
-        _starRenderer.ClearCache();
-        base.OnClosed(e);
     }
 }
