@@ -103,9 +103,16 @@ void setup() {
     delay(100);
     keyCnt0 = 0;
     keyCnt1 = 0;
+
+    fill_solid(leds, MAX_KEY, CRGB::Black);
+    for (uint8_t i = 0; i < MAX_KEY; i++) {
+        auto data = keysLayout[i].color;
+        leds[data.index] = CRGB(data.R, data.G, data.B);
+    };
+    FastLED.show();
 }
 
-void poccess(int addr, KEYDATA* layout) {
+void process(int addr, KEYDATA* layout) {
     Wire.requestFrom(addr, 1);
     while (!Wire.available());
     byte state = ~Wire.read();
@@ -115,18 +122,18 @@ void poccess(int addr, KEYDATA* layout) {
 }
 
 void loop() {
-    static int index = 0;
-    static int timeCnt = 0;
-    if (timeCnt == 0) {
-        fill_solid(leds, MAX_KEY, colors[index++]);
-        FastLED.show();
-        if (index == colCnt) index = 0;
-    }
+    // static int index = 0;
+    // static int timeCnt = 0;
+    // if (timeCnt == 0) {
+    //     fill_solid(leds, MAX_KEY, colors[index++]);
+    //     FastLED.show();
+    //     if (index == colCnt) index = 0;
+    // }
     Serial.print(keyCnt0 ? '+': ' ');
     Serial.print(',');
     Serial.print(keyCnt1 ? '+': ' ');
-    if (keyCnt0) poccess(0x20, keysLayout0);
-    if (keyCnt1) poccess(0x21, keysLayout1);
+    if (keyCnt0) process(0x20, keysLayout0);
+    if (keyCnt1) process(0x21, keysLayout1);
     for (int i = 0; i < MAX_KEY; i++) {
         if (keysLayout[i].pressed) Serial.print((char)keysLayout[i].key);
     }
@@ -134,6 +141,6 @@ void loop() {
     keyCnt0 = 0;
     keyCnt1 = 0;
     delay(100);
-    timeCnt++;
-    if (timeCnt == 10) timeCnt = 0;
+    // timeCnt++;
+    // if (timeCnt == 10) timeCnt = 0;
 }
