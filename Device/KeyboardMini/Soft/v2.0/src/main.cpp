@@ -16,6 +16,48 @@ CRGB leds[MAX_KEY];
 CRGB colors[] = { CRGB::Red, CRGB::Yellow, CRGB::Green, CRGB::Cyan, CRGB::Blue , CRGB::Magenta };
 const size_t colCnt = sizeof(colors)/sizeof(colors[0]);
 
+
+typedef struct _COLOR_ {
+    uint8_t    index;
+    uint8_t    R;
+    uint8_t    G;
+    uint8_t    B;
+} COLOR;
+
+typedef struct _KEYDATA_ {
+    uint16_t    time;
+    uint8_t     mask;
+    uint8_t     pressed;
+    COLOR       color;
+    uint16_t    key;
+} KEYDATA;
+
+KEYDATA keysLayout[MAX_KEY] = {
+    { .time = 0, .mask = B00000001, .pressed = 0, .color = { .index =  0, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '1') },
+    { .time = 0, .mask = B00000010, .pressed = 0, .color = { .index =  1, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '2') },
+    { .time = 0, .mask = B00000100, .pressed = 0, .color = { .index =  2, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '3') },
+    { .time = 0, .mask = B00001000, .pressed = 0, .color = { .index =  3, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '4') },
+
+    { .time = 0, .mask = B10000000, .pressed = 0, .color = { .index =  7, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '5') },
+    { .time = 0, .mask = B01000000, .pressed = 0, .color = { .index =  6, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '6') },
+    { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index =  5, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '7') },
+    { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index =  4, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '8') },
+
+    { .time = 0, .mask = B00000001, .pressed = 0, .color = { .index =  8, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'A') },
+    { .time = 0, .mask = B00000010, .pressed = 0, .color = { .index =  9, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'B') },
+    { .time = 0, .mask = B00000100, .pressed = 0, .color = { .index = 10, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'C') },
+    { .time = 0, .mask = B00001000, .pressed = 0, .color = { .index = 11, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'D') },
+
+    { .time = 0, .mask = B10000000, .pressed = 0, .color = { .index = 15, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'E') },
+    { .time = 0, .mask = B01000000, .pressed = 0, .color = { .index = 14, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'F') },
+    { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index = 13, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'G') },
+    { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index = 12, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'H') },
+};
+
+KEYDATA* keysLayout0 = &keysLayout[0];
+KEYDATA* keysLayout1 = &keysLayout[8];
+
+
 volatile byte keyCnt0 = 0;
 volatile byte keyCnt1 = 0;
 
@@ -63,6 +105,14 @@ void setup() {
     keyCnt1 = 0;
 }
 
+void poccess(int addr, KEYDATA* layout) {
+    Wire.requestFrom(addr, 1);
+    while (!Wire.available());
+    byte state = ~Wire.read();
+    for (int i = 0; i < MAX_KEY / 2; i++) {
+        layout[i].pressed = (layout[i].mask & state) > 0; 
+    }
+}
 
 void loop() {
     static int index = 0;
@@ -72,9 +122,14 @@ void loop() {
         FastLED.show();
         if (index == colCnt) index = 0;
     }
-    Serial.print(keyCnt0);
+    Serial.print(keyCnt0 ? '+': ' ');
     Serial.print(',');
-    Serial.print(keyCnt1);
+    Serial.print(keyCnt1 ? '+': ' ');
+    if (keyCnt0) poccess(0x20, keysLayout0);
+    if (keyCnt1) poccess(0x21, keysLayout1);
+    for (int i = 0; i < MAX_KEY; i++) {
+        if (keysLayout[i].pressed) Serial.print((char)keysLayout[i].key);
+    }
     Serial.println();
     keyCnt0 = 0;
     keyCnt1 = 0;
