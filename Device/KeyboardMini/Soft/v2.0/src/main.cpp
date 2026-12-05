@@ -33,25 +33,25 @@ typedef struct _KEYDATA_ {
 } KEYDATA;
 
 KEYDATA keysLayout[MAX_KEY] = {
-    { .time = 0, .mask = B00000001, .pressed = 0, .color = { .index =  0, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '1') },
-    { .time = 0, .mask = B00000010, .pressed = 0, .color = { .index =  1, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '2') },
-    { .time = 0, .mask = B00000100, .pressed = 0, .color = { .index =  2, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '3') },
-    { .time = 0, .mask = B00001000, .pressed = 0, .color = { .index =  3, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '4') },
+    { .time = 0, .mask = B00000001, .pressed = 0, .color = { .index =  0, .R = 0xFF, .G = 0x00, .B = 0x00 }, .key = makeWord(0, '1') },
+    { .time = 0, .mask = B00000010, .pressed = 0, .color = { .index =  1, .R = 0x3F, .G = 0x00, .B = 0x00 }, .key = makeWord(0, '2') },
+    { .time = 0, .mask = B00000100, .pressed = 0, .color = { .index =  2, .R = 0x1F, .G = 0x00, .B = 0x00 }, .key = makeWord(0, '3') },
+    { .time = 0, .mask = B00001000, .pressed = 0, .color = { .index =  3, .R = 0x0F, .G = 0x00, .B = 0x00 }, .key = makeWord(0, '4') },
 
-    { .time = 0, .mask = B10000000, .pressed = 0, .color = { .index =  7, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '5') },
-    { .time = 0, .mask = B01000000, .pressed = 0, .color = { .index =  6, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '6') },
-    { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index =  5, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '7') },
-    { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index =  4, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, '8') },
+    { .time = 0, .mask = B10000000, .pressed = 0, .color = { .index =  7, .R = 0x00, .G = 0xFF, .B = 0x00 }, .key = makeWord(0, '5') },
+    { .time = 0, .mask = B01000000, .pressed = 0, .color = { .index =  6, .R = 0x00, .G = 0x3F, .B = 0x00 }, .key = makeWord(0, '6') },
+    { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index =  5, .R = 0x00, .G = 0x1F, .B = 0x00 }, .key = makeWord(0, '7') },
+    { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index =  4, .R = 0x00, .G = 0x0F, .B = 0x00 }, .key = makeWord(0, '8') },
 
-    { .time = 0, .mask = B00000001, .pressed = 0, .color = { .index =  8, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'A') },
-    { .time = 0, .mask = B00000010, .pressed = 0, .color = { .index =  9, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'B') },
-    { .time = 0, .mask = B00000100, .pressed = 0, .color = { .index = 10, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'C') },
-    { .time = 0, .mask = B00001000, .pressed = 0, .color = { .index = 11, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'D') },
+    { .time = 0, .mask = B00000001, .pressed = 0, .color = { .index =  8, .R = 0x00, .G = 0x00, .B = 0xFF }, .key = makeWord(0, 'A') },
+    { .time = 0, .mask = B00000010, .pressed = 0, .color = { .index =  9, .R = 0x00, .G = 0x00, .B = 0x3F }, .key = makeWord(0, 'B') },
+    { .time = 0, .mask = B00000100, .pressed = 0, .color = { .index = 10, .R = 0x00, .G = 0x00, .B = 0x1F }, .key = makeWord(0, 'C') },
+    { .time = 0, .mask = B00001000, .pressed = 0, .color = { .index = 11, .R = 0x00, .G = 0x00, .B = 0x0F }, .key = makeWord(0, 'D') },
 
-    { .time = 0, .mask = B10000000, .pressed = 0, .color = { .index = 15, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'E') },
-    { .time = 0, .mask = B01000000, .pressed = 0, .color = { .index = 14, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'F') },
-    { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index = 13, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'G') },
-    { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index = 12, .R = 0, .G = 0, .B = 0 }, .key = makeWord(0, 'H') },
+    { .time = 0, .mask = B10000000, .pressed = 0, .color = { .index = 15, .R = 0xF0, .G = 0x00, .B = 0x00 }, .key = makeWord(0, 'E') },
+    { .time = 0, .mask = B01000000, .pressed = 0, .color = { .index = 14, .R = 0x00, .G = 0xF0, .B = 0x00 }, .key = makeWord(0, 'F') },
+    { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index = 13, .R = 0x00, .G = 0x00, .B = 0xF0 }, .key = makeWord(0, 'G') },
+    { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index = 12, .R = 0xFF, .G = 0xFF, .B = 0xFF }, .key = makeWord(0, 'H') },
 };
 
 KEYDATA* keysLayout0 = &keysLayout[0];
