@@ -12,6 +12,25 @@ namespace LedStarDemo;
 ///   dotnet run --effect All --count 60      — все, по 60 кадров
 ///   dotnet run --list                       — список всех эффектов
 /// </summary>
+/// 
+
+/*
+
+                 (11)
+                 
+               (10)(12)
+       
+(07)  (08)  (09)      (13)  (14)  (15)
+    (06)                      (16)
+                 (00)
+           (05)        (17)
+                 
+                 (01)
+         (04)            (18)
+            (02)     (20)
+      (03)                  (19) 
+
+ */
 static class Program
 {
     public const int LedCount = 21;
@@ -36,6 +55,7 @@ static class Program
         new EffectFireworksBurst(),
         new EffectChameleon(),
         new EffectColorShimmer(),
+        new EffectRingWave(),
     ];
 
     /// <summary>Эффекты по умолчанию.</summary>
