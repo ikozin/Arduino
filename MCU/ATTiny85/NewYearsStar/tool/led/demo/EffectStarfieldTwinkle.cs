@@ -1,0 +1,44 @@
+namespace LedStarDemo;
+
+/// <summary>
+/// Effect 3: Starfield Twinkle (Мерцание Звёзд)
+/// Random LEDs twinkle like stars in the night sky.
+/// </summary>
+static class EffectStarfieldTwinkle
+{
+    public static List<byte[]> Generate(int count)
+    {
+        var result = new List<byte[]>();
+        var colors = new byte[Program.LedCount * 3];
+        var rand = new Random(42);
+        var brightness = new float[Program.LedCount];
+
+        for (int i = 0; i < Program.LedCount; i++)
+            brightness[i] = rand.NextSingle();
+
+        for (int f = 0; f < count; f++)
+        {
+            for (int i = 0; i < Program.LedCount; i++)
+            {
+                if (i == 0)
+                {
+                    brightness[i] = 0.7f + 0.3f * (float)Math.Sin(f * 0.05);
+                }
+                else
+                {
+                    brightness[i] += (rand.NextSingle() - 0.5f) * 0.15f;
+                    brightness[i] = Math.Clamp(brightness[i], 0f, 1f);
+
+                    if (rand.NextSingle() < 0.02f)
+                        brightness[i] = rand.NextSingle() * 0.3f;
+                }
+
+                float b = brightness[i];
+                Program.SetLed(colors, i, (byte)(200 * b), (byte)(210 * b), (byte)(255 * b));
+            }
+
+            result.Add(colors.ToArray());
+        }
+        return result;
+    }
+}
