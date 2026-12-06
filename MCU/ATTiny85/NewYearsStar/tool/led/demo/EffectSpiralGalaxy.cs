@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 5: Spiral Galaxy (Спиральная Галактика)
 /// LEDs form a spiral pattern, rotating with rainbow colors.
 /// </summary>
-static class EffectSpiralGalaxy
+sealed class EffectSpiralGalaxy : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Spiral Galaxy";
+    public int DefaultFrames => 40;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];

@@ -4,16 +4,19 @@ namespace LedStarDemo;
 /// Effect 9: Rotating Gradient (Вращающийся Градиент)
 /// A smooth rainbow gradient rotates around the star outline.
 /// </summary>
-static class EffectRotatingGradient
+sealed class EffectRotatingGradient : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Rotating Gradient";
+    public int DefaultFrames => 40;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
 
         for (int f = 0; f < count; f++)
         {
-            float rot = f * 0.05f; // rotation speed
+            float rot = f * 0.05f;
 
             Program.SetLed(colors, 0, 255, 255, 255);
 

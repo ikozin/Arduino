@@ -6,9 +6,12 @@ namespace LedStarDemo;
 /// Each LED cycles through the full hue spectrum with a phase offset,
 /// creating a flowing iridescent rainbow effect.
 /// </summary>
-static class EffectColorShimmer
+sealed class EffectColorShimmer : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Color Shimmer";
+    public int DefaultFrames => 60;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
@@ -16,14 +19,12 @@ static class EffectColorShimmer
         for (int f = 0; f < count; f++)
         {
             float t = f / (float)count;
-            float globalHue = t % 1f; // full spectrum over the animation
+            float globalHue = t % 1f;
 
             for (int i = 0; i < Program.LedCount; i++)
             {
-                // Phase offset per LED creates the flowing wave
                 float hue = (globalHue + i * 0.048f) % 1f;
 
-                // Saturation and lightness for iridescent feel
                 float sat = 0.85f + 0.15f * (float)Math.Sin(t * Math.PI * 2f + i * 0.5f);
                 float lit = 0.45f + 0.15f * (float)Math.Sin(t * Math.PI * 4f + i * 0.3f);
 
@@ -31,7 +32,6 @@ static class EffectColorShimmer
 
                 if (i == 0)
                 {
-                    // Center: brighter, white-leaning
                     float centerBright = 0.7f + 0.3f * (float)Math.Sin(t * Math.PI * 2f);
                     Program.SetLed(colors, 0,
                         (byte)(255 * centerBright),

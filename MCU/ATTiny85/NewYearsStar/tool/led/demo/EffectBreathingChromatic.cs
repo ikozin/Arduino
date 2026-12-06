@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 8: Breathing Chromatic (Дыхание Хроматическое)
 /// Slow breathing color cycle across all LEDs with smooth HSL transitions.
 /// </summary>
-static class EffectBreathingChromatic
+sealed class EffectBreathingChromatic : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Breathing Chromatic";
+    public int DefaultFrames => 60;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
@@ -16,7 +19,6 @@ static class EffectBreathingChromatic
             float t = f / (float)count;
             float breathe = 0.3f + 0.7f * (0.5f + 0.5f * (float)Math.Sin(t * Math.PI * 2));
 
-            // Sweep hue across the full spectrum
             float baseHue = t % 1f;
 
             Program.SetLed(colors, 0,

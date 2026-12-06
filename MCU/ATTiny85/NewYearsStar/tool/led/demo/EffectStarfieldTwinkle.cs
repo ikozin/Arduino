@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 3: Starfield Twinkle (Мерцание Звёзд)
 /// Random LEDs twinkle like stars in the night sky.
 /// </summary>
-static class EffectStarfieldTwinkle
+sealed class EffectStarfieldTwinkle : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Starfield Twinkle";
+    public int DefaultFrames => 50;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];

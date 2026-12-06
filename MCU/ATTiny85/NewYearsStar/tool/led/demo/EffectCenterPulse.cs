@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 2: Center Pulse (Пульсация Центра)
 /// Light pulses outward from center, then fades back.
 /// </summary>
-static class EffectCenterPulse
+sealed class EffectCenterPulse : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Center Pulse";
+    public int DefaultFrames => 30;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];

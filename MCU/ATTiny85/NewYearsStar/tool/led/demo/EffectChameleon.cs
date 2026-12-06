@@ -4,14 +4,16 @@ namespace LedStarDemo;
 /// Effect 14: Chameleon (Хамелеон)
 /// Smooth, slow color transitions across the entire star with iridescent shimmer.
 /// </summary>
-static class EffectChameleon
+sealed class EffectChameleon : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Chameleon";
+    public int DefaultFrames => 50;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
 
-        // Smooth color palette: warm → cool → warm cycle
         float[] paletteR = { 255, 50, 50, 255, 255 };
         float[] paletteG = { 100, 200, 50, 50, 100 };
         float[] paletteB = { 50, 50, 200, 255, 255 };
@@ -22,7 +24,6 @@ static class EffectChameleon
             float t = f / (float)count;
             float globalHue = t % 1f;
 
-            // Interpolate palette
             float pPos = globalHue * paletteLen;
             int pIdx = (int)pPos % paletteLen;
             int pNext = (pIdx + 1) % paletteLen;
@@ -43,7 +44,6 @@ static class EffectChameleon
 
                 if (i == 0)
                 {
-                    // Center: brighter, slightly shifted
                     Program.SetLed(colors, 0,
                         (byte)(Math.Min(255, r * 1.2f)),
                         (byte)(Math.Min(255, g * 1.2f)),

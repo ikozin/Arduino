@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 11: Ocean Wave (Океанская Волна)
 /// Flowing blue/cyan/teal wave along the star outline.
 /// </summary>
-static class EffectOceanWave
+sealed class EffectOceanWave : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Ocean Wave";
+    public int DefaultFrames => 40;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
@@ -21,7 +24,7 @@ static class EffectOceanWave
                 float wave2 = (float)Math.Sin(t * 1.5f + i * 0.4f);
                 float combined = (wave1 + wave2) * 0.5f;
 
-                float hue = 0.5f + combined * 0.08f; // cyan-teal range
+                float hue = 0.5f + combined * 0.08f;
                 float sat = 0.8f + 0.2f * Math.Max(0f, combined);
                 float lit = 0.25f + 0.35f * Math.Max(0f, combined);
 

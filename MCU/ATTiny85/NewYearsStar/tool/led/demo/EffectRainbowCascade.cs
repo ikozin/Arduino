@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 1: Rainbow Cascade (Радужная Каскад)
 /// Each star point gets a different hue, flowing in a wave pattern.
 /// </summary>
-static class EffectRainbowCascade
+sealed class EffectRainbowCascade : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Rainbow Cascade";
+    public int DefaultFrames => 40;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
@@ -28,7 +31,6 @@ static class EffectRainbowCascade
                     Program.SetLed(colors, idx, (byte)(r * brightness), (byte)(g * brightness), (byte)(b * brightness));
                 }
             }
-            // Center LED: soft warm
             Program.SetLed(colors, 0, 80, 80, 80);
 
             result.Add(colors.ToArray());

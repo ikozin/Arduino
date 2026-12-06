@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 6: Aurora Borealis (Северное Сияние)
 /// Flowing green/purple/blue waves, like northern lights.
 /// </summary>
-static class EffectAuroraBorealis
+sealed class EffectAuroraBorealis : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Aurora Borealis";
+    public int DefaultFrames => 50;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];

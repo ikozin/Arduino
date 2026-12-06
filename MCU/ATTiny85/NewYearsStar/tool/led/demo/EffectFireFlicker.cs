@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 4: Fire Flicker (Огненное Мерцание)
 /// Warm fire-like effect with reds, oranges, and yellows.
 /// </summary>
-static class EffectFireFlicker
+sealed class EffectFireFlicker : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Fire Flicker";
+    public int DefaultFrames => 40;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];

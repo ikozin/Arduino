@@ -4,9 +4,12 @@ namespace LedStarDemo;
 /// Effect 12: Heartbeat Aurora (Аврора-Пульс)
 /// Aurora effect with heartbeat-like double-pulse rhythm.
 /// </summary>
-static class EffectHeartbeatAurora
+sealed class EffectHeartbeatAurora : IEffect
 {
-    public static List<byte[]> Generate(int count)
+    public string Name => "Heartbeat Aurora";
+    public int DefaultFrames => 40;
+
+    public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
@@ -15,7 +18,6 @@ static class EffectHeartbeatAurora
         {
             float t = f * 0.06f;
 
-            // Heartbeat: two quick pulses then a pause
             float beatPhase = f % count;
             float beat = 0f;
             if (beatPhase < 5f)
@@ -32,9 +34,9 @@ static class EffectHeartbeatAurora
 
                 float hue;
                 if (wave > 0)
-                    hue = 0.3f + wave * 0.12f; // green
+                    hue = 0.3f + wave * 0.12f;
                 else
-                    hue = 0.7f + wave2 * 0.1f; // purple
+                    hue = 0.7f + wave2 * 0.1f;
 
                 float sat = 0.7f + 0.3f * Math.Abs(wave);
                 float lit = 0.2f + 0.5f * Math.Max(0f, glow) + 0.15f * (1f + wave) * 0.5f;
@@ -43,7 +45,6 @@ static class EffectHeartbeatAurora
 
                 if (i == 0)
                 {
-                    // Center pulses brighter with heartbeat
                     float cb = 0.3f + 0.7f * beat;
                     Program.SetLed(colors, 0,
                         (byte)(80 * cb),
