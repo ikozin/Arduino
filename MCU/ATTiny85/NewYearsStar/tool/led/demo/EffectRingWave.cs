@@ -19,7 +19,7 @@ namespace LedStarDemo;
 sealed class EffectRingWave : IEffect
 {
     public string Name => "Ring Wave";
-    public int DefaultFrames => 60;
+    public int DefaultFrames => 30;
 
     // Структура колец: индекс LED -> кольцо
     static readonly int[] LedRing = [0, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2];
@@ -86,25 +86,13 @@ sealed class EffectRingWave : IEffect
             int stepB = (stepA + 1) % TotalSteps;
             float frac = cycleT - (float)Math.Floor(cycleT);
 
-            // Пик на шаге A и B
-            int peakA = stepA; // шаг 0=R0, 1=R1, 2=R2, 3=R3, 4=R3, 5=R2, 6=R1, 7=R0
-            int peakB = stepB;
+            // Интерполяция позиции пика (0→3→0, симметрично)
+            float peakT = stepA + (stepB - stepA) * frac;
+            float normalizedPeak = peakT <= 3 ? peakT : 6 - peakT;
 
-            // Синусоидальное "дыхание" пика — пик не всегда 1.0, а пульсирует
-            float breatheA = 0.7f + 0.3f * (float)Math.Sin(stepA * Math.PI / 3f);
-            float breatheB = 0.7f + 0.3f * (float)Math.Sin(stepB * Math.PI / 3f);
-
-            // Интерполяция пика между шагами
-            float peakT = peakA + (peakB - peakA) * frac;
-            // Нормализуем пик к 0..3 (туда-обратно)
-            float normalizedPeak;
-            if (peakT <= 3)
-                normalizedPeak = peakT;
-            else
-                normalizedPeak = 6 - peakT; // обратно
-
-            // Интерполяция дыхания
-            float breathe = breatheA + (breatheB - breatheA) * frac;
+            // Синусоидальное "дыхание" — зависит от позиции пика, а не от шага
+            // normalizedPeak: 0→3→0 (симметрично), breathe: 0.7→0.97→0.7
+            float breathe = 0.7f + 0.3f * (float)Math.Sin(normalizedPeak * Math.PI / 3f);
 
             // Вычисляем интенсивности для каждого кольца
             for (int ring = 0; ring < 4; ring++)
