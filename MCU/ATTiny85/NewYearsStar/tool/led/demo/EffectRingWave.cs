@@ -10,7 +10,7 @@ namespace LedStarDemo;
 ///   Кольцо 2: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] — 10 LED
 ///   Кольцо 3: [3, 7, 11, 15, 19]    — 5 LED
 ///
-/// Последовательность (11 шагов, зациклено):
+/// Последовательность (7 шагов, зациклено):
 ///   Шаг 0:  все 1/2
 ///   Шаг 1:  R0=3/4, R1=1/2
 ///   Шаг 2:  R0=полный, R1=3/4, R2=1/2
@@ -18,10 +18,6 @@ namespace LedStarDemo;
 ///   Шаг 4:  R0=1/2, R1=3/4, R2=полный, R3=3/4
 ///   Шаг 5:  R0=1/2, R1=1/2, R2=3/4, R3=полный
 ///   Шаг 6:  все 1/2
-///   Шаг 7:  R0=3/4, R1=полный, R2=3/4, R3=1/2 (обратная волна, пик на R1)
-///   Шаг 8:  R0=1/2, R1=3/4, R2=полный, R3=3/4 (пик на R2)
-///   Шаг 9:  R0=1/2, R1=1/2, R2=3/4, R3=полный (пик на R3)
-///   Шаг 10: все 1/2
 /// </summary>
 sealed class EffectRingWave : IEffect
 {
@@ -55,7 +51,7 @@ sealed class EffectRingWave : IEffect
     {
         var intensities = new float[4];
 
-        switch (step % 11)
+        switch (step % 7)
         {
             case 0: // все 1/2
                 for (int i = 0; i < 4; i++) intensities[i] = 0.5f;
@@ -84,22 +80,6 @@ sealed class EffectRingWave : IEffect
             case 6: // все 1/2
                 for (int i = 0; i < 4; i++) intensities[i] = 0.5f;
                 break;
-
-            case 7: // R0=3/4, R1=полный, R2=3/4, R3=1/2 (обратная, пик на R1)
-                intensities[0] = 0.75f; intensities[1] = 1f; intensities[2] = 0.75f; intensities[3] = 0.5f;
-                break;
-
-            case 8: // R0=1/2, R1=3/4, R2=полный, R3=3/4 (пик на R2)
-                intensities[0] = 0.5f; intensities[1] = 0.75f; intensities[2] = 1f; intensities[3] = 0.75f;
-                break;
-
-            case 9: // R0=1/2, R1=1/2, R2=3/4, R3=полный (пик на R3)
-                intensities[0] = 0.5f; intensities[1] = 0.5f; intensities[2] = 0.75f; intensities[3] = 1f;
-                break;
-
-            case 10: // все 1/2
-                for (int i = 0; i < 4; i++) intensities[i] = 0.5f;
-                break;
         }
 
         return intensities;
@@ -110,8 +90,8 @@ sealed class EffectRingWave : IEffect
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
 
-        // 11 уникальных шагов анимации
-        const int TotalSteps = 11;
+        // 7 уникальных шагов анимации
+        const int TotalSteps = 7;
         int framesPerStep = Math.Max(1, count / TotalSteps);
 
         for (int f = 0; f < count; f++)

@@ -64,6 +64,7 @@ static class Program
         new EffectCenterPulse(),
         new EffectSpiralGalaxy(),
         new EffectShootingStar(),
+        new EffectRingWave(),
     ];
 
     static void Main(string[] args)
