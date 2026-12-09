@@ -14,7 +14,7 @@ Models/           — LedStarModel (состояние + геометрия), Le
 ViewModels/       — LedStarViewModel (главный), RelayCommand, AsyncRelayCommand, FileParser (+4 partial класса), SequenceItemFactory, HexValidator, ErrorMessages
 Views/            — StarRenderer (отрисовка на Canvas)
 MainWindow.xaml   — UI-разметка, DataContext = LedStarViewModel
-demo/             — DemoGenerator (генерация .bin), IEffect интерфейс, 15+ демо-эффектов (EffectRainbowCascade, EffectCenterPulse, EffectRingWave и др.)
+demo/             — DemoGenerator (генерация .bin), IEffect интерфейс, 16 демо-эффектов (EffectRainbowCascade, EffectCenterPulse, EffectRingWave и др.)
 ```
 
 ## Ключевые факты
