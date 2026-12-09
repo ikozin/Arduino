@@ -114,7 +114,7 @@ static class Program
             int count = customCount ?? effect.DefaultFrames;
             Console.WriteLine($"Generating: {effect.Name} ({count} frames)");
             frames.AddRange(effect.Generate(count));
-            frames.AddRange(CreateBlackFrames(3));
+            frames.AddRange(CreateBlackFrames(5));
         }
 
         // --- Write output ---
