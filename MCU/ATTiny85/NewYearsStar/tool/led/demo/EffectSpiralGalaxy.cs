@@ -7,7 +7,7 @@ namespace LedStarDemo;
 sealed class EffectSpiralGalaxy : IEffect
 {
     public string Name => "Spiral Galaxy";
-    public int DefaultFrames => 40;
+    public int DefaultFrames => 120;
 
     public List<byte[]> Generate(int count)
     {

@@ -9,7 +9,7 @@ namespace LedStarDemo;
 static class DemoFileWriter
 {
     /// <summary>
-    /// Записывает кадры в бинарный файл demo.bin.
+    /// Записывает кадры в бинарный файл.
     /// </summary>
     /// <param name="frames">Список кадров (каждый — 63 байта R,G,B на LED).</param>
     /// <param name="outputPath">Путь выходного файла.</param>
@@ -26,8 +26,5 @@ static class DemoFileWriter
             bw.Write(colors);
         }
         bw.Write(Program.EndMarker);
-
-        Console.WriteLine($"demo.bin written: {frames.Count} frames -> {fs.Length} bytes");
-        Console.WriteLine($"Output: {outputPath}");
     }
 }

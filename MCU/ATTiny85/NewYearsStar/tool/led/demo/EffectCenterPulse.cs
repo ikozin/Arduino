@@ -7,7 +7,7 @@ namespace LedStarDemo;
 sealed class EffectCenterPulse : IEffect
 {
     public string Name => "Center Pulse";
-    public int DefaultFrames => 30;
+    public int DefaultFrames => 20;
 
     public List<byte[]> Generate(int count)
     {

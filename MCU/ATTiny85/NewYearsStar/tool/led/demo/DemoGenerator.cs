@@ -5,14 +5,9 @@ namespace LedStarDemo;
 /// <summary>
 /// Генератор демо-эффектов для LED-звезды (21 LED, FullArray формат).
 ///
-/// Использование:
-///   dotnet run                              — эффекты по умолчанию (3 шт)
-///   dotnet run --all                        — все 15 эффектов
-///   dotnet run --effect CenterPulse         — один эффект
-///   dotnet run --effect All --count 60      — все, по 60 кадров
-///   dotnet run --list                       — список всех эффектов
+/// При запуске генерирует все эффекты и сохраняет каждый в отдельный файл.
+/// Файлы перезаписываются при каждом запуске.
 /// </summary>
-/// 
 
 /*
 
@@ -59,68 +54,27 @@ static class Program
         new EffectVividPrism(),
     ];
 
-    /// <summary>Эффекты по умолчанию.</summary>
-    static readonly IEffect[] DefaultEffects =
-    [
-        new EffectCenterPulse(),
-        new EffectSpiralGalaxy(),
-        new EffectShootingStar(),
-        new EffectRingWave(),
-    ];
-
-    static void Main(string[] args)
+    static void Main()
     {
-        // --- CLI parsing ---
-        bool listMode = args.Contains("--list");
-        bool allMode = args.Contains("--all");
-        int? customCount = ParseIntArg(args, "--count");
-        string? outputPath = ParseStringArg(args, "--output");
-        string? effectFilter = ParseEffectArg(args);
+        string outputDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../../../../effects");
+        Directory.CreateDirectory(outputDir);
 
-        if (listMode)
+        foreach (var effect in AllEffects)
         {
-            Console.WriteLine("Available effects:");
-            for (int i = 0; i < AllEffects.Length; i++)
-                Console.WriteLine($"  {i + 1,2}. {AllEffects[i].Name}");
-            return;
-        }
+            string fileName = $"{effect.Name}.bin";
+            string outputPath = Path.Combine(outputDir, fileName);
 
-        // --- Select effects ---
-        IEffect[] effects;
-        if (allMode)
-            effects = AllEffects;
-        else if (effectFilter != null)
-        {
-            var filter = effectFilter.Replace(" ", "").ToLowerInvariant();
-            var found = AllEffects.FirstOrDefault(e =>
-            {
-                var name = e.Name.Replace(" ", "").ToLowerInvariant();
-                return name == filter || name.StartsWith(filter);
-            });
-            if (found == null)
-            {
-                Console.WriteLine($"Effect '{effectFilter}' not found.");
-                Console.WriteLine("Use --list to see available effects.");
-                return;
-            }
-            effects = [found];
-        }
-        else
-            effects = DefaultEffects;
-
-        // --- Generate frames ---
-        var frames = new List<byte[]>();
-        foreach (var effect in effects)
-        {
-            int count = customCount ?? effect.DefaultFrames;
+            int count = effect.DefaultFrames;
             Console.WriteLine($"Generating: {effect.Name} ({count} frames)");
-            frames.AddRange(effect.Generate(count));
+
+            var frames = effect.Generate(count);
             frames.AddRange(CreateBlackFrames(5));
+
+            DemoFileWriter.Write(frames, outputPath);
+            Console.WriteLine($"  -> {outputPath}");
         }
 
-        // --- Write output ---
-        string path = outputPath ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../../../../demo.bin");
-        DemoFileWriter.Write(frames, path);
+        Console.WriteLine("\nAll effects generated.");
     }
 
     // ===================== BLACK FRAME PAUSE =====================
@@ -173,35 +127,5 @@ static class Program
         if (t < 1f / 2f) return q;
         if (t < 2f / 3f) return p + (q - p) * (2f / 3f - t) * 6;
         return p;
-    }
-
-    static int? ParseIntArg(string[] args, string flag)
-    {
-        int idx = Array.IndexOf(args, flag);
-        return idx >= 0 && idx + 1 < args.Length && int.TryParse(args[idx + 1], out int v) ? v : null;
-    }
-
-    static string? ParseStringArg(string[] args, string flag)
-    {
-        int idx = Array.IndexOf(args, flag);
-        return idx >= 0 && idx + 1 < args.Length ? args[idx + 1] : null;
-    }
-
-    static string? ParseEffectArg(string[] args)
-    {
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (args[i].Equals("--effect", StringComparison.OrdinalIgnoreCase)
-             || args[i].Equals("-e", StringComparison.OrdinalIgnoreCase))
-            {
-                if (i + 1 < args.Length) return args[i + 1];
-            }
-            if (args[i].StartsWith("--effect:", StringComparison.Ordinal)
-             || args[i].StartsWith("-e:", StringComparison.Ordinal))
-            {
-                return args[i].Split(':', 2)[1];
-            }
-        }
-        return null;
     }
 }
