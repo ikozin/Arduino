@@ -89,6 +89,29 @@
             <Setter Property="BorderThickness" Value="0,0,1,1"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
         </Style>
+
+        <!-- Стиль строки DataGrid с синим выделением -->
+        <Style x:Key="BlueSelectedRowStyle" TargetType="DataGridRow">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#e0e0e0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#3498db"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Стиль ячейки с синим выделением при выбранной строке -->
+        <Style x:Key="SelectedCellBlueStyle" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=IsSelected}" Value="True">
+                    <Setter Property="Background" Value="#3498db"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -256,11 +279,9 @@
                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
-                          RowBackground="White"
-                          AlternatingRowBackground="#f5f5f5"
-                          SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}"
-                          SelectedIndex="{Binding ExecutingItemIndex, Mode=OneWay}"
-                          IsEnabled="{Binding IsAnimationNotRunning}">
+                          RowStyle="{StaticResource BlueSelectedRowStyle}"
+                          CellStyle="{StaticResource SelectedCellBlueStyle}"
+                          SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Тип"
                                             Binding="{Binding Type}"

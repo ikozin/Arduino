@@ -205,14 +205,14 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>UI разблокирован (обратное значение IsAnimationRunning).</summary>
     public bool IsAnimationNotRunning => !_isAnimating;
 
-    /// <summary>Индекс выполняемой строки в DataGrid (-1 когда не выполняется).</summary>
-    private int _executingItemIndex = -1;
+    /// <summary>Элемент, выполняемый сейчас (подсвечивается в DataGrid).</summary>
+    private SequenceItem? _executingItem;
 
-    /// <summary>Индекс выполняемой строки в DataGrid (-1 когда не выполняется).</summary>
-    public int ExecutingItemIndex
+    /// <summary>Элемент, выполняемый сейчас (подсвечивается в DataGrid).</summary>
+    public SequenceItem? ExecutingItem
     {
-        get => _executingItemIndex;
-        private set => SetProperty(ref _executingItemIndex, value);
+        get => _executingItem;
+        private set => SetProperty(ref _executingItem, value);
     }
 
     /// <summary>Кисть предпросмотра цвета, замороженная для потокобезопасности.</summary>
@@ -248,7 +248,12 @@ public class LedStarViewModel : INotifyPropertyChanged
     public string CurrentFileName { get; private set; } = string.Empty;
 
     /// <summary>Выбранный элемент последовательности в DataGrid.</summary>
-    public SequenceItem? SelectedSequenceItem { get; set; }
+    private SequenceItem? _selectedSequenceItem;
+    public SequenceItem? SelectedSequenceItem
+    {
+        get => _selectedSequenceItem;
+        set => SetProperty(ref _selectedSequenceItem, value);
+    }
 
     // ===== Применение цвета =====
 
@@ -339,6 +344,12 @@ public class LedStarViewModel : INotifyPropertyChanged
                 _sequenceItems.Add(item);
             }
             CurrentFileName = Path.GetFileName(fileName);
+
+            // Выделить первую строку при загрузке
+            if (_sequenceItems.Count > 0)
+            {
+                SelectedSequenceItem = _sequenceItems[0];
+            }
         }
         catch (Exception ex)
         {
@@ -372,7 +383,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             return;
 
         IsAnimationRunning = true;
-        ExecutingItemIndex = _sequenceItems.IndexOf(SelectedSequenceItem);
+        ExecutingItem = SelectedSequenceItem;
         try
         {
             await ExecuteItemAsync(SelectedSequenceItem);
@@ -388,7 +399,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         finally
         {
             IsAnimationRunning = false;
-            ExecutingItemIndex = -1;
+            ExecutingItem = null;
         }
     }
 
@@ -410,7 +421,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         _allCts = new CancellationTokenSource();
         var cts = _allCts;
         IsAnimationRunning = true;
-        ExecutingItemIndex = startIndex;
+        ExecutingItem = startIndex > 0 ? _sequenceItems[startIndex] : SelectedSequenceItem ?? _sequenceItems[0];
         try
         {
             for (int i = startIndex; i < _sequenceItems.Count; i++)
@@ -419,7 +430,8 @@ public class LedStarViewModel : INotifyPropertyChanged
                 if (cts.Token.IsCancellationRequested)
                     return;
 
-                ExecutingItemIndex = i;
+                ExecutingItem = _sequenceItems[i];
+                SelectedSequenceItem = _sequenceItems[i];
                 await ExecuteItemAsync(_sequenceItems[i]);
             }
         }
@@ -440,7 +452,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             _allCts?.Dispose();
             _allCts = null;
             IsAnimationRunning = false;
-            ExecutingItemIndex = -1;
+            ExecutingItem = null;
         }
     }
 
