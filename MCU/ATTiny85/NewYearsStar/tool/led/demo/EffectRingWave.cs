@@ -19,7 +19,7 @@ namespace LedStarDemo;
 sealed class EffectRingWave : IEffect
 {
     public string Name => "Ring Wave";
-    public int DefaultFrames => 30;
+    public int DefaultFrames => 60;
 
     // Структура колец: индекс LED -> кольцо
     static readonly int[] LedRing = [0, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2];
@@ -67,10 +67,9 @@ sealed class EffectRingWave : IEffect
     {
         var result = new List<byte[]>();
         var colors = new byte[Program.LedCount * 3];
-
-        // 8 шагов: пик проходит R0→R3→R0 (туда-обратно)
+        byte[]? previousFrame = null;
+        const int MinDelta = 16;
         const int TotalSteps = 8;
-        // Фазовый сдвиг для синусоидального "дыхания"
         float phaseOffset = 0f;
 
         for (int f = 0; f < count; f++)
@@ -136,7 +135,23 @@ sealed class EffectRingWave : IEffect
                 ApplyRing(colors, ring, colorIntensity, glowIntensity, 255, 0, 0);
             }
 
+            // Дельта-сжатие: пропустить кадр если изменение меньше 16
+            if (previousFrame is not null)
+            {
+                bool significantChange = false;
+                for (int i = 0; i < colors.Length && !significantChange; i++)
+                {
+                    int diff = Math.Abs(colors[i] - previousFrame[i]);
+                    if (diff >= MinDelta)
+                        significantChange = true;
+                }
+
+                if (!significantChange)
+                    continue;
+            }
+
             result.Add(colors.ToArray());
+            previousFrame = colors.ToArray();
         }
         return result;
     }
