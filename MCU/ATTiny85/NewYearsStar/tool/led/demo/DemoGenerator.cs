@@ -56,6 +56,7 @@ static class Program
         new EffectChameleon(),
         new EffectColorShimmer(),
         new EffectRingWave(),
+        new EffectVividPrism(),
     ];
 
     /// <summary>Эффекты по умолчанию.</summary>
