@@ -386,6 +386,13 @@ public class LedStarViewModel : INotifyPropertyChanged
         {
             IsAnimationRunning = false;
         }
+
+        // Выделить следующую строку (после сброса IsAnimationRunning для скролла)
+        int idx = _sequenceItems.IndexOf(SelectedSequenceItem);
+        if (idx >= 0 && idx < _sequenceItems.Count - 1)
+        {
+            SelectedSequenceItem = _sequenceItems[idx + 1];
+        }
     }
 
     /// <summary>Выполнить анимацию всех элементов последовательности.</summary>
