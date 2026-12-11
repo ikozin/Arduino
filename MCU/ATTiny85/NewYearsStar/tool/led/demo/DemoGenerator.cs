@@ -66,9 +66,7 @@ static class Program
 
             int count = effect.DefaultFrames;
             Console.WriteLine($"Generating: {effect.Name} ({count} frames)");
-
             var frames = effect.Generate(count);
-            frames.AddRange(CreateBlackFrames(5));
 
             DemoFileWriter.Write(frames, outputPath);
             Console.WriteLine($"  -> {outputPath}");
