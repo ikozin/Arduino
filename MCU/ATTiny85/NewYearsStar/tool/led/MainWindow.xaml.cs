@@ -32,9 +32,9 @@ public partial class MainWindow : Window
         // Прокрутка выполняемой строки в DataGrid
         _viewModelPropertyChanged = (sender, e) =>
         {
-            if (e.PropertyName == nameof(LedStarViewModel.ExecutingItem))
+            if (e.PropertyName == nameof(LedStarViewModel.SelectedSequenceItem) && _viewModel.IsAnimationRunning)
             {
-                var item = _viewModel.ExecutingItem;
+                var item = _viewModel.SelectedSequenceItem;
                 if (item is not null)
                 {
                     SequenceDataGrid.ScrollIntoView(item);

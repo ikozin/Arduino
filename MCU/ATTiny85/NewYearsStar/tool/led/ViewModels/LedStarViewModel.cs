@@ -26,6 +26,11 @@ public class LedStarViewModel : INotifyPropertyChanged
     private int _blue;
     private string _hexValue;
     private int _selectedLedIndex;
+    private bool _allLedsMode;
+    private bool _isAnimating;
+    private SequenceItem? _selectedSequenceItem;
+    private SolidColorBrush _colorPreviewBrush = CreateColorBrush();
+    private CancellationTokenSource? _allCts;
 
     public LedStarViewModel()
     {
@@ -66,6 +71,10 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     // ===== Кисть предпросмотра цвета =====
 
+    private const int DefaultBrushR = 255;
+    private const int DefaultBrushG = 200;
+    private const int DefaultBrushB = 50;
+
     /// <summary>Кисть для границы предпросмотра цвета, замороженная для потокобезопасности.</summary>
     public SolidColorBrush ColorPreviewBrush => _colorPreviewBrush;
 
@@ -77,7 +86,7 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     private static SolidColorBrush CreateColorBrush()
     {
-        var brush = new SolidColorBrush(Color.FromRgb(255, 200, 50));
+        var brush = new SolidColorBrush(Color.FromRgb(DefaultBrushR, DefaultBrushG, DefaultBrushB));
         brush.Freeze();
         return brush;
     }
@@ -184,12 +193,7 @@ public class LedStarViewModel : INotifyPropertyChanged
         }
     }
 
-    private bool _allLedsMode;
-
-    /// <summary>Флаг анимации — блокирует команды и UI во время выполнения.</summary>
-    private bool _isAnimating;
-
-    /// <summary>Флаг анимации — блокирует команды и UI во время выполнения.</summary>
+    // ===== Кисть предпросмотра цвета =====
     public bool IsAnimationRunning
     {
         get => _isAnimating;
@@ -205,18 +209,7 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>UI разблокирован (обратное значение IsAnimationRunning).</summary>
     public bool IsAnimationNotRunning => !_isAnimating;
 
-    /// <summary>Элемент, выполняемый сейчас (подсвечивается в DataGrid).</summary>
-    private SequenceItem? _executingItem;
-
-    /// <summary>Элемент, выполняемый сейчас (подсвечивается в DataGrid).</summary>
-    public SequenceItem? ExecutingItem
-    {
-        get => _executingItem;
-        private set => SetProperty(ref _executingItem, value);
-    }
-
     /// <summary>Кисть предпросмотра цвета, замороженная для потокобезопасности.</summary>
-    private SolidColorBrush _colorPreviewBrush = CreateColorBrush();
 
     // ===== Команды =====
     public ICommand SetRedCommand { get; }
@@ -235,7 +228,6 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     /// <summary>Отменяет текущую анимацию "Выполнить всё".</summary>
     public ICommand StopCommand { get; }
-    private CancellationTokenSource? _allCts;
 
     // ===== Модель =====
 
@@ -248,7 +240,6 @@ public class LedStarViewModel : INotifyPropertyChanged
     public string CurrentFileName { get; private set; } = string.Empty;
 
     /// <summary>Выбранный элемент последовательности в DataGrid.</summary>
-    private SequenceItem? _selectedSequenceItem;
     public SequenceItem? SelectedSequenceItem
     {
         get => _selectedSequenceItem;
@@ -259,24 +250,20 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     private void SetColor(int r, int g, int b)
     {
-        _red = r;
-        _green = g;
-        _blue = b;
+        if (SetProperty(ref _red, r)) OnPropertyChanged(nameof(Red));
+        if (SetProperty(ref _green, g)) OnPropertyChanged(nameof(Green));
+        if (SetProperty(ref _blue, b)) OnPropertyChanged(nameof(Blue));
+
         _star.Red = r;
         _star.Green = g;
         _star.Blue = b;
         _star.SetAllColors((byte)r, (byte)g, (byte)b);
         UpdateHexFromModel();
-        OnPropertyChanged(nameof(Red));
-        OnPropertyChanged(nameof(Green));
-        OnPropertyChanged(nameof(Blue));
         InvalidateColorBrush();
         OnPropertyChanged(nameof(ColorPreviewBrush));
 
         if (!_allLedsMode)
-        {
             UpdateSelectedLedColor();
-        }
     }
 
     private void SyncFromModel()
@@ -356,11 +343,7 @@ public class LedStarViewModel : INotifyPropertyChanged
             _sequenceItems.Clear();
             SelectedSequenceItem = null;
             CurrentFileName = string.Empty;
-            System.Windows.MessageBox.Show(
-                string.Format(ErrorMessages.FileLoadError, ex.Message),
-                ErrorMessages.FileLoadErrorTitle,
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error);
+            ShowError(string.Format(ErrorMessages.FileLoadError, ex.Message), ErrorMessages.FileLoadErrorTitle);
         }
     }
 
@@ -374,6 +357,14 @@ public class LedStarViewModel : INotifyPropertyChanged
         CurrentFileName = string.Empty;
     }
 
+    /// <summary>Показывает окно ошибки.</summary>
+    private void ShowError(string message, string title = "Ошибка")
+    {
+        System.Windows.MessageBox.Show(message, title,
+            System.Windows.MessageBoxButton.OK,
+            System.Windows.MessageBoxImage.Error);
+    }
+
     // ===== Анимация =====
 
     /// <summary>Выполнить анимацию выбранного элемента.</summary>
@@ -383,23 +374,17 @@ public class LedStarViewModel : INotifyPropertyChanged
             return;
 
         IsAnimationRunning = true;
-        ExecutingItem = SelectedSequenceItem;
         try
         {
             await ExecuteItemAsync(SelectedSequenceItem);
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
-                $"Ошибка анимации:\n{ex.Message}",
-                "Ошибка",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error);
+            ShowError($"Ошибка анимации:\n{ex.Message}");
         }
         finally
         {
             IsAnimationRunning = false;
-            ExecutingItem = null;
         }
     }
 
@@ -421,7 +406,6 @@ public class LedStarViewModel : INotifyPropertyChanged
         _allCts = new CancellationTokenSource();
         var cts = _allCts;
         IsAnimationRunning = true;
-        ExecutingItem = startIndex > 0 ? _sequenceItems[startIndex] : SelectedSequenceItem ?? _sequenceItems[0];
         try
         {
             for (int i = startIndex; i < _sequenceItems.Count; i++)
@@ -430,7 +414,6 @@ public class LedStarViewModel : INotifyPropertyChanged
                 if (cts.Token.IsCancellationRequested)
                     return;
 
-                ExecutingItem = _sequenceItems[i];
                 SelectedSequenceItem = _sequenceItems[i];
                 await ExecuteItemAsync(_sequenceItems[i]);
             }
@@ -441,18 +424,13 @@ public class LedStarViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
-                $"Ошибка анимации:\n{ex.Message}",
-                "Ошибка",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error);
+            ShowError($"Ошибка анимации:\n{ex.Message}");
         }
         finally
         {
             _allCts?.Dispose();
             _allCts = null;
             IsAnimationRunning = false;
-            ExecutingItem = null;
         }
     }
 
@@ -549,26 +527,23 @@ public class LedStarViewModel : INotifyPropertyChanged
                     : Path.GetFileNameWithoutExtension(CurrentFileName) + "_optimized.bin"
             };
 
-            if (saveDialog.ShowDialog() == true)
-            {
-                try
-                {
-                    SaveSequence(saveDialog.FileName);
-                    System.Windows.MessageBox.Show(
-                        $"Файл сохранён:\n{saveDialog.FileName}",
-                        "Оптимизация",
-                        System.Windows.MessageBoxButton.OK,
-                        System.Windows.MessageBoxImage.Information);
-                }
-                catch (Exception ex)
-                {
-                    System.Windows.MessageBox.Show(
-                        $"Ошибка сохранения:\n{ex.Message}",
-                        "Ошибка",
-                        System.Windows.MessageBoxButton.OK,
-                        System.Windows.MessageBoxImage.Error);
-                }
-            }
+            if (saveDialog.ShowDialog() != true)
+            return;
+
+        try
+        {
+            SaveSequence(saveDialog.FileName);
+            System.Windows.MessageBox.Show(
+                $"Файл сохранён:\n{saveDialog.FileName}",
+                "Оптимизация",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Ошибка сохранения:\n{ex.Message}");
+            return;
+        }
         }
         else
         {
