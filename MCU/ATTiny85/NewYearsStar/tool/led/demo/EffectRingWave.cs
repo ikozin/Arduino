@@ -19,7 +19,7 @@ namespace LedStarDemo;
 sealed class EffectRingWave : IEffect
 {
     public string Name => "Ring Wave";
-    public int DefaultFrames => 60;
+    public int DefaultFrames => 30;
 
     // Структура колец: индекс LED -> кольцо
     static readonly int[] LedRing = [0, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2];
@@ -105,26 +105,26 @@ sealed class EffectRingWave : IEffect
 
                 if (dist < 0.5f)
                 {
-                    // Пиковое кольцо — полный цвет + белое свечение
+                    // Пиковое кольцо — полный цвет + яркое свечение
                     colorIntensity = breathe;
-                    glowIntensity = 0.3f + 0.2f * breathe;
+                    glowIntensity = 0.4f + 0.15f * breathe;
                 }
                 else if (dist < 1.5f)
                 {
-                    // Следующее кольцо — 75% цвета, лёгкое свечение
-                    colorIntensity = 0.75f * breathe;
-                    glowIntensity = 0.1f * breathe;
+                    // Следующее кольцо — 40% цвета, минимальное свечение
+                    colorIntensity = 0.4f * breathe;
+                    glowIntensity = 0.05f * breathe;
                 }
                 else if (dist < 2.5f)
                 {
-                    // Дальнее кольцо — 50% цвета
-                    colorIntensity = 0.5f * breathe;
+                    // Дальнее кольцо — 15% цвета
+                    colorIntensity = 0.15f * breathe;
                     glowIntensity = 0f;
                 }
                 else
                 {
-                    // Самое далёкое — 25% цвета
-                    colorIntensity = 0.25f * breathe;
+                    // Самое далёкое — 5% цвета
+                    colorIntensity = 0.05f * breathe;
                     glowIntensity = 0f;
                 }
 
@@ -135,18 +135,21 @@ sealed class EffectRingWave : IEffect
                 ApplyRing(colors, ring, colorIntensity, glowIntensity, 255, 0, 0);
             }
 
-            // Дельта-сжатие: пропустить кадр если изменение меньше 16
+            // Дельта-сжатие: пропустить кадр если изменение по любому каналу меньше 16
             if (previousFrame is not null)
             {
-                bool significantChange = false;
-                for (int i = 0; i < colors.Length && !significantChange; i++)
+                bool hasSignificantChange = false;
+                for (int i = 0; i < colors.Length; i++)
                 {
                     int diff = Math.Abs(colors[i] - previousFrame[i]);
                     if (diff >= MinDelta)
-                        significantChange = true;
+                    {
+                        hasSignificantChange = true;
+                        break;
+                    }
                 }
 
-                if (!significantChange)
+                if (!hasSignificantChange)
                     continue;
             }
 
