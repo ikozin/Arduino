@@ -2,11 +2,11 @@
 
 ## Сущность проекта
 Два проекта в одном каталоге:
-- **LedStarSimulator** (net8.0-windows, WPF, `WinExe`) — визуализация и управление 21-свветодиодной 5-конечной звездой, загрузка `.bin`, ручное управление, анимации
+- **LedStarSimulator** (net10.0-windows, WPF, `WinExe`) — визуализация и управление 21-свветодиодной 5-конечной звездой, загрузка `.bin`, ручное управление, анимации
 - **demo** (net10.0-windows, консольный `Exe`) — генератор `demo.bin` с 16 демо-эффектами, **исключён** из основного проекта (`<Compile Remove="demo\**" />`)
 
 ## Технологии
-- **C#** + **WPF** + **.NET 8.0-windows** (Nullable enable, ImplicitUsings enable)
+- **C#** + **WPF** + **.NET 10.0-windows** (Nullable enable, ImplicitUsings enable)
 - **Без внешних зависимостей** — всё написано с нуля
 - **MVVM** — Models / ViewModels / Views, RelayCommand / AsyncRelayCommand
 
@@ -44,7 +44,7 @@ dotnet run --project demo/LedStarDemo.csproj   # генерация demo.bin
 
 ## Подводные камни
 - **Windows PowerShell не поддерживает `&&`** — использовать `;` или запускать команды отдельно
-- **Два разных .NET**: `LedStarSimulator.csproj` → net8.0, `demo/LedStarDemo.csproj` → net10.0 — не путать при редактировании
+- Оба проекта на **net10.0-windows**
 - `demo/` **исключён** из основного проекта через `<Compile Remove="demo\**" />` — файлы там компилируются только в `LedStarDemo.csproj`
 - WPF hit-testing: элементы с `Opacity = 0.001` не получают события — использовать `IsHitTestVisible = false` для Line и TextBlock (индексы)
 - `obj/` и `bin/` — build-артефакты, не коммитить
