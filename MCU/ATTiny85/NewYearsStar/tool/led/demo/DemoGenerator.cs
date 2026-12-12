@@ -63,6 +63,7 @@ static class Program
         new EffectRingWaveIn(),
         new EffectRingWaveFull(),
         new EffectRunningStars(),
+        new EffectStiks(),
     ];
 
     static void Main()

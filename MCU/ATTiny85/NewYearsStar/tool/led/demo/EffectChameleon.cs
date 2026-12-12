@@ -7,7 +7,7 @@ namespace LedStarDemo;
 sealed class EffectChameleon : IEffect
 {
     public string Name => "Chameleon";
-    public int DefaultFrames => 50;
+    public int DefaultFrames => 30;
 
     public List<byte[]> Generate(int count)
     {
