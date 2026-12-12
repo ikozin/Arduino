@@ -37,12 +37,7 @@ sealed class EffectRingWaveOut : IEffect
         {
             foreach (int[] ring in Rings)
             {
-                for (int i = 0; i < colors.Length; i += 3)
-                {
-                    colors[i] = backR;
-                    colors[i + 1] = backG;
-                    colors[i + 2] = backB;
-                }
+                SetBackground(colors, backR, backG, backB);
                 SetRing(colors, ring, frontR, frontG, frontB);
                 result.Add(colors.ToArray());
             }
@@ -50,17 +45,23 @@ sealed class EffectRingWaveOut : IEffect
         return result;
     }
 
-    /// <summary>
-    /// Устанавливает цвет светодиодов указанного кольца.
-    /// </summary>
+    /// <summary>Заполняет буфер фоновым цветом.</summary>
+    static void SetBackground(byte[] colors, byte r, byte g, byte b)
+    {
+        for (int i = 0; i < colors.Length; i += 3)
+        {
+            colors[i] = r;
+            colors[i + 1] = g;
+            colors[i + 2] = b;
+        }
+    }
+
+    /// <summary>Устанавливает цвет светодиодов указанного кольца.</summary>
     static void SetRing(byte[] colors, int[] ring, byte r, byte g, byte b)
     {
         for (int i = 0; i < ring.Length; i++)
         {
-            int idx = ring[i] * 3;
-            colors[idx + 0] = r;
-            colors[idx + 1] = g;
-            colors[idx + 2] = b;
+            Program.SetLed(colors, ring[i], r, g, b);
         }
     }
 }

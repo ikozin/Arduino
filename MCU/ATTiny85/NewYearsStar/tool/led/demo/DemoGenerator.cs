@@ -2,6 +2,13 @@ using System.Buffers.Binary;
 
 namespace LedStarDemo;
 
+public class LedColor
+{
+    public byte R;
+    public byte G;
+    public byte B;
+
+}
 /// <summary>
 /// Генератор демо-эффектов для LED-звезды (21 LED, FullArray формат).
 ///
@@ -53,6 +60,9 @@ static class Program
         new EffectRingWave(),
         new EffectVividPrism(),
         new EffectRingWaveOut(),
+        new EffectRingWaveIn(),
+        new EffectRingWaveFull(),
+        new EffectRunningStars(),
     ];
 
     static void Main()
@@ -97,6 +107,14 @@ static class Program
         colors[offset] = r;
         colors[offset + 1] = g;
         colors[offset + 2] = b;
+    }
+
+    public static void SetLed(byte[] colors, int ledIdx, LedColor color)
+    {
+        int offset = ledIdx * 3;
+        colors[offset] = color.R;
+        colors[offset + 1] = color.G;
+        colors[offset + 2] = color.B;
     }
 
     /// <summary>Convert HSL (h: 0-1, s: 0-1, l: 0-1) to RGB (0-255 each).</summary>
