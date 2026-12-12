@@ -52,6 +52,7 @@ static class Program
         new EffectColorShimmer(),
         new EffectRingWave(),
         new EffectVividPrism(),
+        new EffectRingWaveOut(),
     ];
 
     static void Main()
