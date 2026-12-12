@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 10: Snowfall Iridescent (Переливающийся Снег)
-/// Falling "snowflakes" with iridescent color shifts on each LED.
+/// Snowfall Iridescent (Переливающийся Снег)
+/// Падающие «снежинки» с переливающимися цветами на каждом LED.
 /// </summary>
 sealed class EffectSnowfallIridescent : IEffect
 {

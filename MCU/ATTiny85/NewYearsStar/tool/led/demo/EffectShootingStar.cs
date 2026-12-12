@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 7: Shooting Star (Падающая Звезда)
-/// A bright "comet" sweeps around the star points, leaving a trail.
+/// Shooting Star (Падающая Звезда)
+/// Яркий «кометный» след проносится по точкам звезды.
 /// </summary>
 sealed class EffectShootingStar : IEffect
 {

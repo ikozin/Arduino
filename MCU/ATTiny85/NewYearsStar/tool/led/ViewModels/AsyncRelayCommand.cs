@@ -23,6 +23,7 @@ public class AsyncRelayCommand : ICommand
         remove => CommandManager.RequerySuggested -= value;
     }
 
+    /// <summary>Проверяет, может ли команда быть выполнена.</summary>
     public bool CanExecute(object? parameter)
     {
         if (_isExecuting)
@@ -30,6 +31,7 @@ public class AsyncRelayCommand : ICommand
         return _canExecute?.Invoke() ?? true;
     }
 
+    /// <summary>Выполняет команду.</summary>
     public void Execute(object? parameter)
     {
         _ = ExecuteCoreAsync();

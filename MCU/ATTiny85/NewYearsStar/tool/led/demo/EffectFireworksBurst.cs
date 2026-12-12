@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 13: Fireworks Burst (Фейерверк)
-/// Sequential bursts radiating from center, like fireworks.
+/// Fireworks Burst (Фейерверк)
+/// Последовательные вспышки, расходящиеся от центра, как фейерверк.
 /// </summary>
 sealed class EffectFireworksBurst : IEffect
 {

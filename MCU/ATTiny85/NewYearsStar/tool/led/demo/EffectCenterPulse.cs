@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 2: Center Pulse (Пульсация Центра)
-/// Light pulses outward from center, then fades back.
+/// Center Pulse (Пульсация Центра)
+/// Световые импульсы расходятся от центра и затухают.
 /// </summary>
 sealed class EffectCenterPulse : IEffect
 {

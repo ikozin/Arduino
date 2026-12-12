@@ -9,8 +9,10 @@ namespace LedStarSimulator.Models;
 /// </summary>
 public class LedStarModel
 {
+    /// <summary>Общее количество LED в звезде.</summary>
     public int Count => StarConfig.LedCount;
 
+    /// <summary>Индекс выбранного LED.</summary>
     public int SelectedLedIndex
     {
         get => _selectedLedIndex;
@@ -24,6 +26,7 @@ public class LedStarModel
         }
     }
 
+    /// <summary>Флаг режима «все LED» — применение цвета ко всем элементам одновременно.</summary>
     public bool AllLedsMode
     {
         get => _allLedsMode;
@@ -39,6 +42,7 @@ public class LedStarModel
 
     private bool _allLedsMode = true;
 
+    /// <summary>Красный канал (0–255).</summary>
     public int Red
     {
         get => _red;
@@ -52,6 +56,7 @@ public class LedStarModel
         }
     }
 
+    /// <summary>Зелёный канал (0–255).</summary>
     public int Green
     {
         get => _green;
@@ -65,6 +70,7 @@ public class LedStarModel
         }
     }
 
+    /// <summary>Синий канал (0–255).</summary>
     public int Blue
     {
         get => _blue;
@@ -78,9 +84,13 @@ public class LedStarModel
         }
     }
 
+    /// <summary>Событие изменения цвета.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>Событие изменения выбранного LED.</summary>
     public event EventHandler<int>? SelectedLedIndexChanged;
+
+    /// <summary>Событие изменения свойства (INotifyPropertyChanged).</summary>
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -88,7 +98,10 @@ public class LedStarModel
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
+    /// <summary>Текущий выбранный цвет в формате Color.</summary>
     public Color Color => Color.FromRgb((byte)Red, (byte)Green, (byte)Blue);
+
+    /// <summary>Массив цветов всех LED.</summary>
     public Color[] LedColors => _ledColors;
 
     private int _selectedLedIndex = 0;
@@ -158,6 +171,7 @@ public class LedStarModel
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Возвращает цвет LED по индексу.</summary>
     public Color GetLedColor(int index)
     {
         if (index >= 0 && index < _ledColors.Length)

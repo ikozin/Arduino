@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 3: Starfield Twinkle (Мерцание Звёзд)
-/// Random LEDs twinkle like stars in the night sky.
+/// Starfield Twinkle (Мерцание Звёзд)
+/// Случайные LED мерцают, подобно звёздам в ночном небе.
 /// </summary>
 sealed class EffectStarfieldTwinkle : IEffect
 {

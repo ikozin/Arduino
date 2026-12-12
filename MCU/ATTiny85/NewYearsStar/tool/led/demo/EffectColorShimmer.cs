@@ -1,10 +1,10 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 15: Color Shimmer (Переливание Цветов)
-/// Smooth, continuous color shimmer across all LEDs.
-/// Each LED cycles through the full hue spectrum with a phase offset,
-/// creating a flowing iridescent rainbow effect.
+/// Color Shimmer (Переливание Цветов)
+/// Плавное непрерывное переливание цветов по всем LED.
+/// Каждый LED проходит полный спектр оттенков со сдвигом фазы,
+/// создавая эффект переливающейся радуги.
 /// </summary>
 sealed class EffectColorShimmer : IEffect
 {

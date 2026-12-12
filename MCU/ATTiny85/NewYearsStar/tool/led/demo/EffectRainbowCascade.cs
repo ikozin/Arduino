@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 1: Rainbow Cascade (Радужная Каскад)
-/// Each star point gets a different hue, flowing in a wave pattern.
+/// Rainbow Cascade (Радужная Каскад)
+/// Каждая точка звезды получает свой оттенок, образуя волнообразный узор.
 /// </summary>
 sealed class EffectRainbowCascade : IEffect
 {

@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 11: Ocean Wave (Океанская Волна)
-/// Flowing blue/cyan/teal wave along the star outline.
+/// Ocean Wave (Океанская Волна)
+/// Плавная сине-голубая волна по контуру звезды.
 /// </summary>
 sealed class EffectOceanWave : IEffect
 {

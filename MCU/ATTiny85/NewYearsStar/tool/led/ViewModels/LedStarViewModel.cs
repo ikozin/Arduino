@@ -194,6 +194,8 @@ public class LedStarViewModel : INotifyPropertyChanged
     }
 
     // ===== Кисть предпросмотра цвета =====
+
+    /// <summary>Флаг выполнения анимации (блокирует команды).</summary>
     public bool IsAnimationRunning
     {
         get => _isAnimating;
@@ -212,18 +214,44 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>Кисть предпросмотра цвета, замороженная для потокобезопасности.</summary>
 
     // ===== Команды =====
+
+    /// <summary>Установка красного канала в 255.</summary>
     public ICommand SetRedCommand { get; }
+
+    /// <summary>Установка зелёного канала в 255.</summary>
     public ICommand SetGreenCommand { get; }
+
+    /// <summary>Установка синего канала в 255.</summary>
     public ICommand SetBlueCommand { get; }
+
+    /// <summary>Установка белого цвета (255, 255, 255).</summary>
     public ICommand SetWhiteCommand { get; }
+
+    /// <summary>Установка чёрного цвета (0, 0, 0).</summary>
     public ICommand SetBlackCommand { get; }
+
+    /// <summary>Установка жёлтого цвета (255, 255, 0).</summary>
     public ICommand SetYellowCommand { get; }
+
+    /// <summary>Установка голубого цвета (0, 255, 255).</summary>
     public ICommand SetCyanCommand { get; }
+
+    /// <summary>Установка розового цвета (255, 0, 255).</summary>
     public ICommand SetPinkCommand { get; }
+
+    /// <summary>Открытие и загрузка .bin файла.</summary>
     public ICommand OpenFileCommand { get; }
+
+    /// <summary>Анимация выбранного элемента последовательности.</summary>
     public ICommand ExecuteCommand { get; }
+
+    /// <summary>Последовательная анимация всех элементов.</summary>
     public ICommand ExecuteAllCommand { get; }
+
+    /// <summary>Оптимизация загруженной последовательности.</summary>
     public ICommand OptimizeCommand { get; }
+
+    /// <summary>Очистка всех данных.</summary>
     public ICommand ClearCommand { get; }
 
     /// <summary>Отменяет текущую анимацию "Выполнить всё".</summary>
@@ -236,7 +264,11 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     // ===== Данные последовательности =====
     private readonly ObservableCollection<SequenceItem> _sequenceItems = new();
+
+    /// <summary>Коллекция элементов последовательности для DataGrid.</summary>
     public ObservableCollection<SequenceItem> SequenceItems => _sequenceItems;
+
+    /// <summary>Имя загруженного файла.</summary>
     public string CurrentFileName { get; private set; } = string.Empty;
 
     /// <summary>Выбранный элемент последовательности в DataGrid.</summary>
@@ -534,23 +566,22 @@ public class LedStarViewModel : INotifyPropertyChanged
                     : Path.GetFileNameWithoutExtension(CurrentFileName) + "_optimized.bin"
             };
 
-            if (saveDialog.ShowDialog() != true)
-            return;
+            if (saveDialog.ShowDialog() != true) return;
 
-        try
-        {
-            SaveSequence(saveDialog.FileName);
-            System.Windows.MessageBox.Show(
-                $"Файл сохранён:\n{saveDialog.FileName}",
-                "Оптимизация",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Information);
-        }
-        catch (Exception ex)
-        {
-            ShowError($"Ошибка сохранения:\n{ex.Message}");
-            return;
-        }
+            try
+            {
+                SaveSequence(saveDialog.FileName);
+                System.Windows.MessageBox.Show(
+                    $"Файл сохранён:\n{saveDialog.FileName}",
+                    "Оптимизация",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                ShowError($"Ошибка сохранения:\n{ex.Message}");
+                return;
+            }
         }
         else
         {

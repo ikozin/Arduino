@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 8: Breathing Chromatic (Дыхание Хроматическое)
-/// Slow breathing color cycle across all LEDs with smooth HSL transitions.
+/// Breathing Chromatic (Дыхание Хроматическое)
+/// Медленный цикл смены цвета всех LED с плавными HSL-переходами.
 /// </summary>
 sealed class EffectBreathingChromatic : IEffect
 {

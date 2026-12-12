@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 4: Fire Flicker (Огненное Мерцание)
-/// Warm fire-like effect with reds, oranges, and yellows.
+/// Fire Flicker (Огненное Мерцание)
+/// Тёплый эффект, имитирующий пламя: красные, оранжевые и жёлтые оттенки.
 /// </summary>
 sealed class EffectFireFlicker : IEffect
 {

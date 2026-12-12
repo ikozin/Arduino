@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 12: Heartbeat Aurora (Аврора-Пульс)
-/// Aurora effect with heartbeat-like double-pulse rhythm.
+/// Heartbeat Aurora (Аврора-Пульс)
+/// Эффект северного сияния с ритмом двойного пульса, как у сердца.
 /// </summary>
 sealed class EffectHeartbeatAurora : IEffect
 {

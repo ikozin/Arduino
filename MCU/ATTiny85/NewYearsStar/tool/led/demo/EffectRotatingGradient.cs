@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 9: Rotating Gradient (Вращающийся Градиент)
-/// A smooth rainbow gradient rotates around the star outline.
+/// Rotating Gradient (Вращающийся Градиент)
+/// Плавный радужный градиент вращается по контуру звезды.
 /// </summary>
 sealed class EffectRotatingGradient : IEffect
 {

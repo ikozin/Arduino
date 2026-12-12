@@ -100,7 +100,7 @@ static class Program
 
     // ===================== HELPERS =====================
 
-    /// <summary>Set LED color by index in flat byte array (R,G,B per LED).</summary>
+    /// <summary>Устанавливает цвет LED по индексу в плоском массиве (R,G,B на каждый LED).</summary>
     public static void SetLed(byte[] colors, int ledIdx, byte r, byte g, byte b)
     {
         int offset = ledIdx * 3;
@@ -117,7 +117,7 @@ static class Program
         colors[offset + 2] = color.B;
     }
 
-    /// <summary>Convert HSL (h: 0-1, s: 0-1, l: 0-1) to RGB (0-255 each).</summary>
+    /// <summary>Преобразует HSL (h: 0-1, s: 0-1, l: 0-1) в RGB (0-255 каждый).</summary>
     public static (byte R, byte G, byte B) HslToRgb(float h, float s, float l)
     {
         float r, g, b;

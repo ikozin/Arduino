@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 14: Chameleon (Хамелеон)
-/// Smooth, slow color transitions across the entire star with iridescent shimmer.
+/// Chameleon (Хамелеон)
+/// Плавные медленные переходы цветов по всей звезде с переливающимся блеском.
 /// </summary>
 sealed class EffectChameleon : IEffect
 {

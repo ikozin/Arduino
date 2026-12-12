@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 5: Spiral Galaxy (Спиральная Галактика)
-/// LEDs form a spiral pattern, rotating with rainbow colors.
+/// Spiral Galaxy (Спиральная Галактика)
+/// LED образуют спиральный узор, вращающийся с радужными цветами.
 /// </summary>
 sealed class EffectSpiralGalaxy : IEffect
 {

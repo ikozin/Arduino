@@ -1,7 +1,9 @@
-using System.Runtime.CompilerServices;
-
 namespace LedStarDemo;
 
+/// <summary>
+/// Ring Wave In (Кольцевая Волна — Внутрь)
+/// Цветовая волна распространяется от краёв к центру.
+/// </summary>
 sealed class EffectRingWaveIn : EffectArrays, IEffect
 {
     public string Name => "Ring Wave In";

@@ -1,8 +1,8 @@
 namespace LedStarDemo;
 
 /// <summary>
-/// Effect 6: Aurora Borealis (Северное Сияние)
-/// Flowing green/purple/blue waves, like northern lights.
+/// Aurora Borealis (Северное Сияние)
+/// Плавные зелёные/фиолетовые/синие волны, подобно северному сиянию.
 /// </summary>
 sealed class EffectAuroraBorealis : IEffect
 {
