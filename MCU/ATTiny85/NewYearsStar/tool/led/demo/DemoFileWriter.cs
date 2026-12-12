@@ -25,6 +25,5 @@ static class DemoFileWriter
             bw.Write(frameDurationMs);
             bw.Write(colors);
         }
-        bw.Write(Program.EndMarker);
     }
 }
