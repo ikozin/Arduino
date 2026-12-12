@@ -4,12 +4,11 @@ namespace LedStarDemo;
 /// Effect: Stiks (Стики)
 /// Последовательно подсвечивает группы из 3 смежных LED, остальные — фоновый цвет.
 /// </summary>
-sealed class EffectStiks : IEffect
+sealed class EffectStiks : EffectArrays, IEffect
 {
     public string Name => "Stiks";
     public int DefaultFrames => 1;
 
-    // Группы из 3 смежных LED
     static readonly int[][] Stiks =
     [
         [1, 2, 3],
@@ -26,41 +25,7 @@ sealed class EffectStiks : IEffect
 
     public List<byte[]> Generate(int count)
     {
-        var result = new List<byte[]>(count * Stiks.Length);
-        byte[] colors = new byte[Program.LedCount * 3];
-
-        const byte backR = 0xFF, backG = 0x00, backB = 0x00;
-        const byte frontR = 0xFF, frontG = 0x00, frontB = 0xFF;
-
-        for (int n = 0; n < count; n++)
-        {
-            foreach (int[] stik in Stiks)
-            {
-                SetBackground(colors, backR, backG, backB);
-                SetGroup(colors, stik, frontR, frontG, frontB);
-                result.Add(colors.ToArray());
-            }
-        }
-        return result;
-    }
-
-    /// <summary>Заполняет буфер фоновым цветом.</summary>
-    static void SetBackground(byte[] colors, byte r, byte g, byte b)
-    {
-        for (int i = 0; i < colors.Length; i += 3)
-        {
-            colors[i] = r;
-            colors[i + 1] = g;
-            colors[i + 2] = b;
-        }
-    }
-
-    /// <summary>Устанавливает цвет группы LED.</summary>
-    static void SetGroup(byte[] colors, int[] group, byte r, byte g, byte b)
-    {
-        for (int i = 0; i < group.Length; i++)
-        {
-            Program.SetLed(colors, group[i], r, g, b);
-        }
+        return Generate(count, Stiks, new LedColor { R = 0xFF, G = 0x00, B = 0x00 },
+                                new LedColor { R = 0xFF, G = 0x00, B = 0xFF });
     }
 }
