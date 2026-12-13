@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using LedStarSimulator.ViewModels;
 using LedStarSimulator.Views;
 
@@ -47,7 +46,7 @@ public partial class MainWindow : Window
 
     private void OnLedSelected(int index)
     {
-        _viewModel.SelectedLedIndex = index;
+        _viewModel.Star.SelectedLedIndex = index;
     }
 
     private void OnSelectedLedIndexChanged(object? sender, int index)
@@ -57,26 +56,7 @@ public partial class MainWindow : Window
 
     private void OnStarChanged(object? sender, EventArgs e)
     {
-        _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.SelectedLedIndex);
-    }
-
-    // ===== HEX Input Validation =====
-
-    private void HexValue_PreviewTextInput(object sender, TextCompositionEventArgs e)
-    {
-        var tb = (TextBox)sender;
-        e.Handled = !HexValidator.CanAcceptInput(tb.Text, e.Text[0]);
-    }
-
-    private void HexValue_PreviewMouseUp(object sender, MouseButtonEventArgs e)
-    {
-        var tb = (TextBox)sender;
-        var text = tb.Text.Trim();
-
-        if (!HexValidator.IsValid(text))
-        {
-            _viewModel.HexValue = HexValidator.FormatHex((byte)_viewModel.Star.Red, (byte)_viewModel.Star.Green, (byte)_viewModel.Star.Blue);
-        }
+        _starRenderer.UpdateColors(_viewModel.Star.LedColors, _viewModel.Star.SelectedLedIndex);
     }
 
     protected override void OnClosed(EventArgs e)

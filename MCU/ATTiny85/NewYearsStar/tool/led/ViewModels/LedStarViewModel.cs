@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using LedStarSimulator.Models;
@@ -21,36 +21,13 @@ namespace LedStarSimulator.ViewModels;
 public class LedStarViewModel : INotifyPropertyChanged
 {
     private readonly LedStarModel _star;
-    private int _red;
-    private int _green;
-    private int _blue;
-    private string _hexValue;
-    private int _selectedLedIndex;
-    private bool _allLedsMode;
     private bool _isAnimating;
     private SequenceItem? _selectedSequenceItem;
-    private SolidColorBrush _colorPreviewBrush = CreateColorBrush();
     private CancellationTokenSource? _allCts;
 
     public LedStarViewModel()
     {
         _star = new LedStarModel();
-        _red = _star.Red;
-        _green = _star.Green;
-        _blue = _star.Blue;
-        _selectedLedIndex = _star.SelectedLedIndex;
-        _allLedsMode = _star.AllLedsMode;
-        _hexValue = HexValidator.FormatHex((byte)_red, (byte)_green, (byte)_blue);
-
-        // Быстрые команды цветов
-        SetRedCommand = new RelayCommand(_ => SetColor(255, 0, 0));
-        SetGreenCommand = new RelayCommand(_ => SetColor(0, 255, 0));
-        SetBlueCommand = new RelayCommand(_ => SetColor(0, 0, 255));
-        SetWhiteCommand = new RelayCommand(_ => SetColor(255, 255, 255));
-        SetBlackCommand = new RelayCommand(_ => SetColor(0, 0, 0));
-        SetYellowCommand = new RelayCommand(_ => SetColor(255, 255, 0));
-        SetCyanCommand = new RelayCommand(_ => SetColor(0, 255, 255));
-        SetPinkCommand = new RelayCommand(_ => SetColor(255, 0, 255));
 
         // Команда открытия файла
         OpenFileCommand = new RelayCommand(_ => OpenFile());
@@ -67,28 +44,6 @@ public class LedStarViewModel : INotifyPropertyChanged
 
         // Команда очистки
         ClearCommand = new RelayCommand(_ => ClearSequence(), _ => SequenceItems.Count > 0 && IsAnimationNotRunning);
-    }
-
-    // ===== Кисть предпросмотра цвета =====
-
-    private const int DefaultBrushR = 255;
-    private const int DefaultBrushG = 200;
-    private const int DefaultBrushB = 50;
-
-    /// <summary>Кисть для границы предпросмотра цвета, замороженная для потокобезопасности.</summary>
-    public SolidColorBrush ColorPreviewBrush => _colorPreviewBrush;
-
-    private void InvalidateColorBrush()
-    {
-        _colorPreviewBrush.Freeze();
-        _colorPreviewBrush = CreateColorBrush();
-    }
-
-    private static SolidColorBrush CreateColorBrush()
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(DefaultBrushR, DefaultBrushG, DefaultBrushB));
-        brush.Freeze();
-        return brush;
     }
 
     // ===== INotifyPropertyChanged =====
@@ -108,90 +63,9 @@ public class LedStarViewModel : INotifyPropertyChanged
         return true;
     }
 
-    // ===== Свойства цвета =====
-
-    /// <summary>Красный компонент (0-255).</summary>
-    public int Red
-    {
-        get => _red;
-        set => SetColorComponent(ref _red, value, (r, g, b) => _star.Red = r);
-    }
-
-    /// <summary>Зелёный компонент (0-255).</summary>
-    public int Green
-    {
-        get => _green;
-        set => SetColorComponent(ref _green, value, (r, g, b) => _star.Green = g);
-    }
-
-    /// <summary>Синий компонент (0-255).</summary>
-    public int Blue
-    {
-        get => _blue;
-        set => SetColorComponent(ref _blue, value, (r, g, b) => _star.Blue = b);
-    }
-
-    private void SetColorComponent(ref int field, int value, Action<int, int, int> setToStar)
-    {
-        if (SetProperty(ref field, value))
-        {
-            setToStar(_red, _green, _blue);
-            UpdateHexFromModel();
-            InvalidateColorBrush();
-            OnPropertyChanged(nameof(ColorPreviewBrush));
-        }
-    }
-
     // ===== HEX-значение =====
 
-    /// <summary>Цвет в HEX-формате (например, "#FFCC32").</summary>
-    public string HexValue
-    {
-        get => _hexValue;
-        set
-        {
-            if (SetProperty(ref _hexValue, value))
-            {
-                ParseHexValue(value);
-            }
-        }
-    }
-
     // ===== Выбор LED =====
-
-    /// <summary>Доступные индексы LED для привязки ComboBox.</summary>
-    public IEnumerable<int> LedIndices { get; } = Enumerable.Range(0, StarConfig.LedCount);
-
-    /// <summary>Индекс выбранного LED (0-20).</summary>
-    public int SelectedLedIndex
-    {
-        get => _selectedLedIndex;
-        set
-        {
-            if (SetProperty(ref _selectedLedIndex, value))
-            {
-                _star.SelectedLedIndex = value;
-                UpdateSelectedLedColor();
-            }
-        }
-    }
-
-    public bool AllLedsMode
-    {
-        get => _allLedsMode;
-        set
-        {
-            if (SetProperty(ref _allLedsMode, value))
-            {
-                _star.AllLedsMode = value;
-                // Синхронизировать значения цвета из модели при переключении в режим "все LED"
-                if (value)
-                {
-                    SyncFromModel();
-                }
-            }
-        }
-    }
 
     // ===== Кисть предпросмотра цвета =====
 
@@ -214,30 +88,6 @@ public class LedStarViewModel : INotifyPropertyChanged
     /// <summary>Кисть предпросмотра цвета, замороженная для потокобезопасности.</summary>
 
     // ===== Команды =====
-
-    /// <summary>Установка красного канала в 255.</summary>
-    public ICommand SetRedCommand { get; }
-
-    /// <summary>Установка зелёного канала в 255.</summary>
-    public ICommand SetGreenCommand { get; }
-
-    /// <summary>Установка синего канала в 255.</summary>
-    public ICommand SetBlueCommand { get; }
-
-    /// <summary>Установка белого цвета (255, 255, 255).</summary>
-    public ICommand SetWhiteCommand { get; }
-
-    /// <summary>Установка чёрного цвета (0, 0, 0).</summary>
-    public ICommand SetBlackCommand { get; }
-
-    /// <summary>Установка жёлтого цвета (255, 255, 0).</summary>
-    public ICommand SetYellowCommand { get; }
-
-    /// <summary>Установка голубого цвета (0, 255, 255).</summary>
-    public ICommand SetCyanCommand { get; }
-
-    /// <summary>Установка розового цвета (255, 0, 255).</summary>
-    public ICommand SetPinkCommand { get; }
 
     /// <summary>Открытие и загрузка .bin файла.</summary>
     public ICommand OpenFileCommand { get; }
@@ -282,61 +132,13 @@ public class LedStarViewModel : INotifyPropertyChanged
 
     private void SetColor(int r, int g, int b)
     {
-        if (SetProperty(ref _red, r)) OnPropertyChanged(nameof(Red));
-        if (SetProperty(ref _green, g)) OnPropertyChanged(nameof(Green));
-        if (SetProperty(ref _blue, b)) OnPropertyChanged(nameof(Blue));
-
         _star.Red = r;
         _star.Green = g;
         _star.Blue = b;
         _star.SetAllColors((byte)r, (byte)g, (byte)b);
-        UpdateHexFromModel();
-        InvalidateColorBrush();
-        OnPropertyChanged(nameof(ColorPreviewBrush));
-
-        if (!_allLedsMode)
-            UpdateSelectedLedColor();
-    }
-
-    private void SyncFromModel()
-    {
-        Red = _star.Red;
-        Green = _star.Green;
-        Blue = _star.Blue;
-    }
-
-    private void UpdateSelectedLedColor()
-    {
-        var color = _star.GetLedColor(_selectedLedIndex);
-        Red = color.R;
-        Green = color.G;
-        Blue = color.B;
     }
 
     // ===== Парсинг HEX =====
-
-    private void ParseHexValue(string text)
-    {
-        var hex = HexValidator.ExtractHex(text);
-        if (hex.Length == 6 && int.TryParse(hex, NumberStyles.HexNumber, null, out int color))
-        {
-            _star.Red = (color >> 16) & 0xFF;
-            _star.Green = (color >> 8) & 0xFF;
-            _star.Blue = color & 0xFF;
-            _star.SetAllColors((byte)((color >> 16) & 0xFF), (byte)((color >> 8) & 0xFF), (byte)(color & 0xFF));
-            SyncFromModel();
-        }
-        else if (hex.Length == 6)
-        {
-            // Неверный HEX — сбросить к текущему значению
-            UpdateHexFromModel();
-        }
-    }
-
-    private void UpdateHexFromModel()
-    {
-        HexValue = HexValidator.FormatHex((byte)_star.Red, (byte)_star.Green, (byte)_star.Blue);
-    }
 
     // ===== Загрузка файлов =====
 
@@ -501,7 +303,6 @@ public class LedStarViewModel : INotifyPropertyChanged
     {
         _star.AllLedsMode = true;
         _star.SetAllColors((byte)item.Red, (byte)item.Green, (byte)item.Blue);
-        SyncFromModel();
     }
 
     /// <summary>Выполняет цвет с массивом индексов.</summary>
