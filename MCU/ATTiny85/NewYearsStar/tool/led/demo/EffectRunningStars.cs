@@ -8,7 +8,7 @@ sealed class EffectRunningStars : EffectArrays, IEffect
 {
     public string Name => "Running Stars";
     public int DefaultFrames => 5;
-
+    public short FrameDelayMs => 300;
     static readonly int[][] Stars =
     [
         [3, 7, 11, 15, 19],

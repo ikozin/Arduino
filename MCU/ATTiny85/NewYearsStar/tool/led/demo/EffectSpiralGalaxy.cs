@@ -8,7 +8,7 @@ sealed class EffectSpiralGalaxy : IEffect
 {
     public string Name => "Spiral Galaxy";
     public int DefaultFrames => 120;
-
+    public short FrameDelayMs => 400;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

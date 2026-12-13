@@ -80,7 +80,7 @@ static class Program
             Console.WriteLine($"Generating: {effect.Name} ({count} frames)");
             var frames = effect.Generate(count);
 
-            DemoFileWriter.Write(frames, outputPath);
+            DemoFileWriter.Write(frames, outputPath, effect.FrameDelayMs);
             Console.WriteLine($"  -> {outputPath}");
         }
 

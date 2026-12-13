@@ -8,7 +8,7 @@ sealed class EffectBreathingChromatic : IEffect
 {
     public string Name => "Breathing Chromatic";
     public int DefaultFrames => 60;
-
+    public short FrameDelayMs => 100;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

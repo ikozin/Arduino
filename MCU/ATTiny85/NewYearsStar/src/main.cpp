@@ -119,7 +119,7 @@ void readEepromData(uint16_t& addr, uint8_t* buffer, uint8_t size) {
 void setup() {
     TinyWireM.begin();
     FastLED.addLeds<WS2812, STRIP_PIN, GRB>(leds, NUMLEDS);  // GRB ordering is typical
-
+    FastLED.setBrightness(192);
     byte color = 0;
     for (byte i = 0; i < 8; i++ ) {
         color = (color << 1) | 0x010101;

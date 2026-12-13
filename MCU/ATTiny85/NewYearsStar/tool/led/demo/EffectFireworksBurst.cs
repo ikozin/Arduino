@@ -8,7 +8,7 @@ sealed class EffectFireworksBurst : IEffect
 {
     public string Name => "Fireworks Burst";
     public int DefaultFrames => 30;
-
+    public short FrameDelayMs => 100;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

@@ -8,7 +8,7 @@ sealed class EffectAuroraBorealis : IEffect
 {
     public string Name => "Aurora Borealis";
     public int DefaultFrames => 50;
-
+    public short FrameDelayMs => 100;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

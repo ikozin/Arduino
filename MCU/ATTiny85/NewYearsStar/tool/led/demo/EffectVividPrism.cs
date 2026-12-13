@@ -9,7 +9,7 @@ sealed class EffectVividPrism : IEffect
 {
     public string Name => "Vivid Prism";
     public int DefaultFrames => 120;
-
+    public short FrameDelayMs => 100;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

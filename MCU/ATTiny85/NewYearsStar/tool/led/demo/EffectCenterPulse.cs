@@ -8,7 +8,7 @@ sealed class EffectCenterPulse : IEffect
 {
     public string Name => "Center Pulse";
     public int DefaultFrames => 20;
-
+    public short FrameDelayMs => 70;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

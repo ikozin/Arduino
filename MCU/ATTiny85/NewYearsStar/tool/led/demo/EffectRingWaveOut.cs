@@ -14,7 +14,7 @@ sealed class EffectRingWaveOut : EffectArrays, IEffect
 {
     public string Name => "Ring Wave Out";
     public int DefaultFrames => 1;
-
+    public short FrameDelayMs => 300;
     static readonly int[][] Rings =
     [
         [0],

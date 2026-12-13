@@ -20,20 +20,22 @@ demo/            — DemoGenerator, DemoFileWriter, IEffect + 21 Effect*.cs, Eff
 ## Ключевые факты
 - **21 LED**: 1 центр + 5 лучей × 4. Нумерация 0–20 по часовой стрелке, начиная с нижнего внутреннего кончика
 - **Бинарный формат**: `[typeByte][timeLE2][данные]...[0xFF]`. typeByte: 0x80 = есть время, младшие 7 бит = код типа
-- **4 типа данных**: SingleCode (3B), ColorWithIndices (4+N), FullArray (63B), BackgroundWithIndices (7+N)
+- **4 типа данных**: SingleColor (3B), ColorWithIndices (4+N), FullArray (63B), BackgroundWithIndices (7+N)
 - **Анимация**: `AsyncRelayCommand` + `CancellationTokenSource`, флаг `_isAnimating` блокирует команды
 - **Оптимизация**: `FileParser.Optimize` заменяет FullArray на компактные типы
 - **Кисти**: `SolidColorBrush.Freeze()`, кэш по ключу `r,g,b`
 
 ## Демо-эффекты (21)
 Базовый класс `EffectArrays` — для эффектов «фон + подсветка индексов» (RingWaveIn/Out/Full, Stiks).
-Остальные — самостоятельные `IEffect`.
+Остальные — самостоятельные `sealed class` + `IEffect`.
+> README.md устарел (указывает 16 эффектов).
 
 ## Сборка
 ```bash
 dotnet build          # оба проекта
 dotnet run            # LedStarSimulator
 dotnet run --project demo/LedStarDemo.csproj   # перегенерировать все .bin в effects/
+make_bin.cmd          # собрать AT24LC512.bin из эффектов (Windows batch)
 ```
 
 ## Конвенции

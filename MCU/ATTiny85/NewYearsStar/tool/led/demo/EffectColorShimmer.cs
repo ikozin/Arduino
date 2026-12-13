@@ -10,7 +10,7 @@ sealed class EffectColorShimmer : IEffect
 {
     public string Name => "Color Shimmer";
     public int DefaultFrames => 60;
-
+    public short FrameDelayMs => 100;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

@@ -8,7 +8,7 @@ sealed class EffectRingWaveIn : EffectArrays, IEffect
 {
     public string Name => "Ring Wave In";
     public int DefaultFrames => 1;
-
+    public short FrameDelayMs => 300;
     static readonly int[][] Rings =
     [
         [3, 7, 11, 15, 19],

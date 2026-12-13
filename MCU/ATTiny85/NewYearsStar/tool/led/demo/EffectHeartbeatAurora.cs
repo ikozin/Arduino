@@ -8,7 +8,7 @@ sealed class EffectHeartbeatAurora : IEffect
 {
     public string Name => "Heartbeat Aurora";
     public int DefaultFrames => 40;
-
+    public short FrameDelayMs => 100;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

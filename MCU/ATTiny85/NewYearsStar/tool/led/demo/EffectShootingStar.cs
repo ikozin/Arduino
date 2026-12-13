@@ -8,7 +8,7 @@ sealed class EffectShootingStar : IEffect
 {
     public string Name => "Shooting Star";
     public int DefaultFrames => 30;
-
+    public short FrameDelayMs => 200;
     public List<byte[]> Generate(int count)
     {
         var result = new List<byte[]>();

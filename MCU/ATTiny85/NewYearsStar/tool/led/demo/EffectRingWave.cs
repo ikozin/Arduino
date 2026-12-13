@@ -20,7 +20,7 @@ sealed class EffectRingWave : IEffect
 {
     public string Name => "Ring Wave";
     public int DefaultFrames => 30;
-
+    public short FrameDelayMs => 100;
     // Структура колец: индекс LED -> кольцо
     static readonly int[] LedRing = [0, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2];
 

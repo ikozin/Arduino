@@ -8,7 +8,7 @@ sealed class EffectStiks : EffectArrays, IEffect
 {
     public string Name => "Stiks";
     public int DefaultFrames => 1;
-
+    public short FrameDelayMs => 200;
     static readonly int[][] Stiks =
     [
         [1, 2, 3],

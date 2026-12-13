@@ -7,9 +7,11 @@
 
 #define DEBUG_INFO
 
-#define MAX_KEY         16
-#define FUNC_KEYCODE    0xFFFF
-#define NO_KEYCODE      0x0000
+#define MAX_KEY         (16)
+#define FUNC_KEYCODE    (0xFFFF)
+#define NO_KEYCODE      (0x0000)
+#define REPEAT_TIME     (1000)
+#define PRESSED_TIME    (500)
 
 #define STRIP_PIN   (4)   // пин ленты
 CRGB leds[MAX_KEY];
@@ -25,9 +27,9 @@ typedef struct _COLOR_ {
 } COLOR;
 
 typedef struct _KEYDATA_ {
-    uint16_t    time;
+    uint32_t    time;
     uint8_t     mask;
-    uint8_t     pressed;
+    uint8_t     pressed;  // > 0 - нажали, = 0 - ничего 
     COLOR       color;
     uint16_t    key;
 } KEYDATA;
@@ -53,11 +55,19 @@ KEYDATA keysLayout[MAX_KEY] = {
     { .time = 0, .mask = B00100000, .pressed = 0, .color = { .index = 13, .R = 0x00, .G = 0x00, .B = 0xF0 }, .key = makeWord(0, 'G') },
     { .time = 0, .mask = B00010000, .pressed = 0, .color = { .index = 12, .R = 0xFF, .G = 0xFF, .B = 0xFF }, .key = makeWord(0, 'H') },
 };
-
 KEYDATA* keysLayout0 = &keysLayout[0];
 KEYDATA* keysLayout1 = &keysLayout[8];
 
+volatile uint8_t oldValue[2] = { 0, 0 };
+volatile uint8_t& oldValue0 = oldValue[0];
+volatile uint8_t& oldValue1 = oldValue[1];
 
+volatile uint8_t currentValue[2] = { 0, 0 };
+volatile uint8_t& currentValue0 = currentValue[0];
+volatile uint8_t& currentValue1 = currentValue[1];
+
+
+uint32_t  ticks = 0;
 volatile byte keyCnt0 = 0;
 volatile byte keyCnt1 = 0;
 
@@ -112,35 +122,71 @@ void setup() {
     FastLED.show();
 }
 
-void process(int addr, KEYDATA* layout) {
+inline void readValue(int addr, volatile uint8_t& value) {
     Wire.requestFrom(addr, 1);
     while (!Wire.available());
-    byte state = ~Wire.read();
+    value = ~Wire.read();
+}
+
+void process(volatile uint8_t& curValue, volatile uint8_t& oldValue, KEYDATA* layout) {
     for (int i = 0; i < MAX_KEY / 2; i++) {
-        layout[i].pressed = (layout[i].mask & state) > 0; 
+        layout[i].pressed = (layout[i].mask & curValue) > 0; 
     }
+    oldValue = curValue;
 }
 
 void loop() {
-    // static int index = 0;
-    // static int timeCnt = 0;
-    // if (timeCnt == 0) {
-    //     fill_solid(leds, MAX_KEY, colors[index++]);
-    //     FastLED.show();
-    //     if (index == colCnt) index = 0;
-    // }
-    Serial.print(keyCnt0 ? '+': ' ');
-    Serial.print(',');
-    Serial.print(keyCnt1 ? '+': ' ');
-    if (keyCnt0) process(0x20, keysLayout0);
-    if (keyCnt1) process(0x21, keysLayout1);
-    for (int i = 0; i < MAX_KEY; i++) {
-        if (keysLayout[i].pressed) Serial.print((char)keysLayout[i].key);
-    }
+    if (keyCnt0) readValue(0x20, currentValue0);
+    if (keyCnt1) readValue(0x21, currentValue1);
+    if (currentValue0 != oldValue0) process(currentValue0, oldValue0, keysLayout0);
+    if (currentValue1 != oldValue1) process(currentValue1, oldValue1, keysLayout1);
+
     Serial.println();
     keyCnt0 = 0;
     keyCnt1 = 0;
     delay(100);
-    // timeCnt++;
-    // if (timeCnt == 10) timeCnt = 0;
 }
+/*
+void loop() {
+    uint32_t time = millis();
+    for (int i = 0; i < MAX_KEY; i++) {
+        uint8_t value = !gio::read(keys[i].pin);
+        if (value != keys[i].pressed) {
+            if (time - keys[i].time > 50) {
+                keys[i].pressed = value;
+                if (keys[i].keyCode.word) {
+                    if (keys[i].keyCode.word == FUNC_KEYCODE) {
+                        if (!value) {
+                            Keyboard.releaseAll();
+                            valueKeyCode = 0;
+                        }
+                    }
+                    else {
+                        if (value) {
+                            if (keys[indexFuncKey].pressed) {
+                                proccessFunkKeyPress(keys[i].keyCode.ext.lo);
+                            }
+                            else {
+                                if (keys[i].keyCode.ext.hi) Keyboard.press(keys[i].keyCode.ext.hi);
+                                if (keys[i].keyCode.ext.lo) Keyboard.press(keys[i].keyCode.ext.lo);
+                            }
+                        }
+                        else {
+                            if (keys[indexFuncKey].pressed) {
+                                proccessFunkKeyRelease(keys[i].keyCode.ext.lo);
+                            }
+                            else {
+                                // Keyboard.releaseAll();
+                                if (keys[i].keyCode.ext.lo) Keyboard.release(keys[i].keyCode.ext.lo);
+                                if (keys[i].keyCode.ext.hi) Keyboard.release(keys[i].keyCode.ext.hi);
+                            }
+                        }
+                    }
+                }
+            }
+            keys[i].time = time;
+        }
+    }
+}
+
+*/

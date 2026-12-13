@@ -11,6 +11,8 @@ interface IEffect
     /// <summary>Количество кадров по умолчанию.</summary>
     int DefaultFrames { get; }
 
+    short FrameDelayMs { get; }
+
     /// <summary>Генерирует кадры эффекта.</summary>
     List<byte[]> Generate(int count);
 }

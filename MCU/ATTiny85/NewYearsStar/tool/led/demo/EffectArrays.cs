@@ -25,6 +25,27 @@ internal class EffectArrays
         return result;
     }
 
+    public List<byte[]> Generate(int count, int[][] arrays, LedColor back, LedColor[] front)
+    {
+        var result = new List<byte[]>(count * arrays.Length * front.Length);
+        var colors = new byte[Program.LedCount * 3];
+
+        for (int n = 0; n < count; n++)
+        {
+            foreach (int[] indices in arrays)
+            {
+                foreach (LedColor frontColor in front)
+                {
+                    SetBackground(colors, back);
+                    SetIndices(colors, indices, frontColor);
+                    result.Add(colors.ToArray());
+                }
+            }
+        }
+        return result;
+    }
+
+
     /// <summary>Заполняет весь буфер фоновым цветом.</summary>
     static void SetBackground(byte[] colors, LedColor back)
     {
