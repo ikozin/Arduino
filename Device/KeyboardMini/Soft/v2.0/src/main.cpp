@@ -21,6 +21,28 @@ const size_t colCnt = sizeof(colors)/sizeof(colors[0]);
 char   valueKeyCode    = 0;
 int8_t  indexFuncKey    = -1;
 
+uint16_t layoutDef[MAX_KEY] {
+    makeWord(0, KEY_ESC),
+    makeWord(KEY_LEFT_CTRL, 'c'),
+    makeWord(KEY_LEFT_ALT, 0),
+    FUNC_KEYCODE,
+
+    makeWord(0, KEY_BACKSPACE),
+    makeWord(KEY_LEFT_CTRL, 'v'),
+    makeWord(0, 'q'),
+    makeWord(0, KEY_LEFT_ARROW),
+        
+    makeWord(0, KEY_TAB),
+    NO_KEYCODE,
+    makeWord(0, KEY_UP_ARROW),
+    makeWord(0, KEY_DOWN_ARROW),
+    
+    makeWord(0, KEY_RETURN),
+    NO_KEYCODE,
+    makeWord(0, 'e'),
+    makeWord(0, KEY_RIGHT_ARROW),
+};
+
 typedef struct _KEYCODE_EXT_ {
     uint8_t     lo;
     uint8_t     hi;
@@ -84,6 +106,18 @@ void keyboard0(void) {
 
 void keyboard1(void) {
     keyCnt1++;
+}
+
+void setLayout(uint16_t layout[]) {
+    for (int16_t i = 0; i < MAX_KEY; i++) {
+        keysLayout[i].keyCode.word = layout[i];
+        if (layout[i] == FUNC_KEYCODE) {
+            indexFuncKey = i;
+#ifdef DEBUG_INFO
+            Serial.println(indexFuncKey);
+#endif
+        }
+    }
 }
 
 bool processFuncKeyRelease(uint8_t code) {
@@ -185,6 +219,7 @@ void setup() {
     Wire.write(B11111111);    //Конфигурация, все порты PCF8574P как вход
     Wire.endTransmission();
     
+    setLayout(layoutDef);
     Keyboard.begin();
 
     attachPCINT(digitalPinToPCINT(16), keyboard0, CHANGE);
@@ -210,7 +245,7 @@ inline void readValue(int addr, uint8_t& value) {
     value = ~Wire.read();
 }
 
-void process(volatile uint8_t& curValue, KEYDATA* layout) {
+void process(uint8_t& curValue, KEYDATA* layout) {
     uint32_t time = millis();
     for (int i = 0; i < MAX_KEY / 2; i++) {
         uint8_t value = (layout[i].mask & curValue) > 0;
@@ -260,47 +295,3 @@ void loop() {
     keyCnt0 = 0;
     keyCnt1 = 0;
 }
-/*
-void loop() {
-    uint32_t time = millis();
-    for (int i = 0; i < MAX_KEY / 2; i++) {
-        uint8_t value = !gio::read(keys[i].pin);
-        if (value != keys[i].pressed) {
-            if (time - keys[i].time > 50) {
-                keys[i].pressed = value;
-                if (keys[i].keyCode.word) {
-                    if (keys[i].keyCode.word == FUNC_KEYCODE) {
-                        if (!value) {
-                            Keyboard.releaseAll();
-                            valueKeyCode = 0;
-                        }
-                    }
-                    else {
-                        if (value) {
-                            if (keys[indexFuncKey].pressed) {
-                                proccessFunkKeyPress(keys[i].keyCode.ext.lo);
-                            }
-                            else {
-                                if (keys[i].keyCode.ext.hi) Keyboard.press(keys[i].keyCode.ext.hi);
-                                if (keys[i].keyCode.ext.lo) Keyboard.press(keys[i].keyCode.ext.lo);
-                            }
-                        }
-                        else {
-                            if (keys[indexFuncKey].pressed) {
-                                proccessFunkKeyRelease(keys[i].keyCode.ext.lo);
-                            }
-                            else {
-                                // Keyboard.releaseAll();
-                                if (keys[i].keyCode.ext.lo) Keyboard.release(keys[i].keyCode.ext.lo);
-                                if (keys[i].keyCode.ext.hi) Keyboard.release(keys[i].keyCode.ext.hi);
-                            }
-                        }
-                    }
-                }
-            }
-            keys[i].time = time;
-        }
-    }
-}
-
-*/
