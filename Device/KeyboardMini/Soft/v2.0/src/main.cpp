@@ -21,6 +21,7 @@ const size_t colCnt = sizeof(colors)/sizeof(colors[0]);
 char   valueKeyCode    = 0;
 int8_t  indexFuncKey    = -1;
 
+
 uint16_t layoutDef[MAX_KEY] {
     makeWord(0, KEY_ESC),
     makeWord(KEY_LEFT_CTRL, 'c'),
@@ -63,31 +64,31 @@ typedef struct _COLOR_ {
 typedef struct _KEYDATA_ {
     uint32_t    time;
     uint8_t     mask;
-    uint8_t     pressed;  // > 0 - нажали, = 0 - ничего 
+    bool        pressed;  // > 0 - нажали, = 0 - ничего 
     KEYCODE     keyCode; 
     COLOR       color;
 } KEYDATA;
 
 KEYDATA keysLayout[MAX_KEY] = {
-    { .time = 0, .mask = B00000001, .pressed = 0, .keyCode = { .word = makeWord(0, '1') }, .color = { .index =  0, .R = 0xFF, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B00000010, .pressed = 0, .keyCode = { .word = makeWord(0, '2') }, .color = { .index =  1, .R = 0x3F, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B00000100, .pressed = 0, .keyCode = { .word = makeWord(0, '3') }, .color = { .index =  2, .R = 0x1F, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B00001000, .pressed = 0, .keyCode = { .word = makeWord(0, '4') }, .color = { .index =  3, .R = 0x0F, .G = 0x00, .B = 0x00 } },
+    { .time = 0, .mask = B00000001, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  0, .R = 0xFF, .G = 0x00, .B = 0x00 } },
+    { .time = 0, .mask = B00000010, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  1, .R = 0x3F, .G = 0x00, .B = 0x00 } },
+    { .time = 0, .mask = B00000100, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  2, .R = 0x1F, .G = 0x00, .B = 0x00 } },
+    { .time = 0, .mask = B00001000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  3, .R = 0x0F, .G = 0x00, .B = 0x00 } },
 
-    { .time = 0, .mask = B10000000, .pressed = 0, .keyCode = { .word = makeWord(0, '5') }, .color = { .index =  7, .R = 0x00, .G = 0xFF, .B = 0x00 } },
-    { .time = 0, .mask = B01000000, .pressed = 0, .keyCode = { .word = makeWord(0, '6') }, .color = { .index =  6, .R = 0x00, .G = 0x3F, .B = 0x00 } },
-    { .time = 0, .mask = B00100000, .pressed = 0, .keyCode = { .word = makeWord(0, '7') }, .color = { .index =  5, .R = 0x00, .G = 0x1F, .B = 0x00 } },
-    { .time = 0, .mask = B00010000, .pressed = 0, .keyCode = { .word = makeWord(0, '8') }, .color = { .index =  4, .R = 0x00, .G = 0x0F, .B = 0x00 } },
+    { .time = 0, .mask = B10000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  7, .R = 0x00, .G = 0xFF, .B = 0x00 } },
+    { .time = 0, .mask = B01000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  6, .R = 0x00, .G = 0x3F, .B = 0x00 } },
+    { .time = 0, .mask = B00100000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  5, .R = 0x00, .G = 0x1F, .B = 0x00 } },
+    { .time = 0, .mask = B00010000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  4, .R = 0x00, .G = 0x0F, .B = 0x00 } },
 
-    { .time = 0, .mask = B00000001, .pressed = 0, .keyCode = { .word = makeWord(0, 'A') }, .color = { .index =  8, .R = 0x00, .G = 0x00, .B = 0xFF } },
-    { .time = 0, .mask = B00000010, .pressed = 0, .keyCode = { .word = makeWord(0, 'B') }, .color = { .index =  9, .R = 0x00, .G = 0x00, .B = 0x3F } },
-    { .time = 0, .mask = B00000100, .pressed = 0, .keyCode = { .word = makeWord(0, 'C') }, .color = { .index = 10, .R = 0x00, .G = 0x00, .B = 0x1F } },
-    { .time = 0, .mask = B00001000, .pressed = 0, .keyCode = { .word = makeWord(0, 'D') }, .color = { .index = 11, .R = 0x00, .G = 0x00, .B = 0x0F } },
+    { .time = 0, .mask = B00000001, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  8, .R = 0x00, .G = 0x00, .B = 0xFF } },
+    { .time = 0, .mask = B00000010, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  9, .R = 0x00, .G = 0x00, .B = 0x3F } },
+    { .time = 0, .mask = B00000100, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 10, .R = 0x00, .G = 0x00, .B = 0x1F } },
+    { .time = 0, .mask = B00001000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 11, .R = 0x00, .G = 0x00, .B = 0x0F } },
 
-    { .time = 0, .mask = B10000000, .pressed = 0, .keyCode = { .word = makeWord(0, 'E') }, .color = { .index = 15, .R = 0xF0, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B01000000, .pressed = 0, .keyCode = { .word = makeWord(0, 'F') }, .color = { .index = 14, .R = 0x00, .G = 0xF0, .B = 0x00 } },
-    { .time = 0, .mask = B00100000, .pressed = 0, .keyCode = { .word = makeWord(0, 'G') }, .color = { .index = 13, .R = 0x00, .G = 0x00, .B = 0xF0 } },
-    { .time = 0, .mask = B00010000, .pressed = 0, .keyCode = { .word = makeWord(0, 'H') }, .color = { .index = 12, .R = 0xFF, .G = 0xFF, .B = 0xFF } },
+    { .time = 0, .mask = B10000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 15, .R = 0xF0, .G = 0x00, .B = 0x00 } },
+    { .time = 0, .mask = B01000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 14, .R = 0x00, .G = 0xF0, .B = 0x00 } },
+    { .time = 0, .mask = B00100000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 13, .R = 0x00, .G = 0x00, .B = 0xF0 } },
+    { .time = 0, .mask = B00010000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 12, .R = 0xFF, .G = 0xFF, .B = 0xFF } },
 };
 KEYDATA* keysLayout0 = &keysLayout[0];
 KEYDATA* keysLayout1 = &keysLayout[8];
@@ -100,13 +101,13 @@ uint32_t  ticks = 0;
 volatile byte keyCnt0 = 0;
 volatile byte keyCnt1 = 0;
 
-void keyboard0(void) {
-    keyCnt0++;
-}
+// void keyboard0(void) {
+//     keyCnt0++;
+// }
 
-void keyboard1(void) {
-    keyCnt1++;
-}
+// void keyboard1(void) {
+//     keyCnt1++;
+// }
 
 void setLayout(uint16_t layout[]) {
     for (int16_t i = 0; i < MAX_KEY; i++) {
@@ -222,11 +223,11 @@ void setup() {
     setLayout(layoutDef);
     Keyboard.begin();
 
-    attachPCINT(digitalPinToPCINT(16), keyboard0, CHANGE);
-    attachPCINT(digitalPinToPCINT(14), keyboard1, CHANGE);
-    delay(100);
-    keyCnt0 = 0;
-    keyCnt1 = 0;
+    // attachPCINT(digitalPinToPCINT(16), keyboard0, CHANGE);
+    // attachPCINT(digitalPinToPCINT(14), keyboard1, CHANGE);
+    // delay(100);
+    // keyCnt0 = 0;
+    // keyCnt1 = 0;
 
     fill_solid(leds, MAX_KEY, CRGB::Black);
     for (uint8_t i = 0; i < MAX_KEY; i++) {
@@ -237,9 +238,6 @@ void setup() {
 }
 
 inline void readValue(int addr, uint8_t& value) {
-    Wire.beginTransmission(addr);
-    Wire.write(0);  // регистр данных PCF8574P
-    Wire.endTransmission(false);  // repeat start
     Wire.requestFrom(addr, 1);
     while (!Wire.available());
     value = ~Wire.read();
@@ -288,10 +286,10 @@ void process(uint8_t& curValue, KEYDATA* layout) {
 }
 
 void loop() {
-    if (keyCnt0) readValue(0x20, currentValue0);
-    if (keyCnt1) readValue(0x21, currentValue1);
-    if (keyCnt0) process(currentValue0, keysLayout0);
-    if (keyCnt1) process(currentValue1, keysLayout1);
-    keyCnt0 = 0;
-    keyCnt1 = 0;
+    readValue(0x20, currentValue0);
+    readValue(0x21, currentValue1);
+    process(currentValue0, keysLayout0);
+    process(currentValue1, keysLayout1);
+    // keyCnt0 = 0;
+    // keyCnt1 = 0;
 }
