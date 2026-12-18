@@ -1,48 +1,24 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <Keyboard.h>
-#include <GyverIO.h>
 #include <FastLED.h>
-#include <PinChangeInterrupt.h>
+#include <avr/pgmspace.h>
 
 #define DEBUG_INFO
 
 #define MAX_KEY         (16)
 #define FUNC_KEYCODE    (0xFFFF)
 #define NO_KEYCODE      (0x0000)
-#define REPEAT_TIME     (1000)
-#define PRESSED_TIME    (500)
+// #define REPEAT_TIME     (1000)
+// #define PRESSED_TIME    (500)
 
 #define STRIP_PIN   (4)   // пин ленты
 CRGB leds[MAX_KEY];
-CRGB colors[] = { CRGB::Red, CRGB::Yellow, CRGB::Green, CRGB::Cyan, CRGB::Blue , CRGB::Magenta };
-const size_t colCnt = sizeof(colors)/sizeof(colors[0]);
+// CRGB colors[] = { CRGB::Red, CRGB::Yellow, CRGB::Green, CRGB::Cyan, CRGB::Blue , CRGB::Magenta };
+// const size_t colCnt = sizeof(colors)/sizeof(colors[0]);
 
 char   valueKeyCode    = 0;
 int8_t  indexFuncKey    = -1;
-
-
-uint16_t layoutDef[MAX_KEY] {
-    makeWord(0, KEY_ESC),
-    makeWord(KEY_LEFT_CTRL, 'c'),
-    makeWord(KEY_LEFT_ALT, 0),
-    FUNC_KEYCODE,
-
-    makeWord(0, KEY_BACKSPACE),
-    makeWord(KEY_LEFT_CTRL, 'v'),
-    makeWord(0, 'q'),
-    makeWord(0, KEY_LEFT_ARROW),
-        
-    makeWord(0, KEY_TAB),
-    NO_KEYCODE,
-    makeWord(0, KEY_UP_ARROW),
-    makeWord(0, KEY_DOWN_ARROW),
-    
-    makeWord(0, KEY_RETURN),
-    NO_KEYCODE,
-    makeWord(0, 'e'),
-    makeWord(0, KEY_RIGHT_ARROW),
-};
 
 typedef struct _KEYCODE_EXT_ {
     uint8_t     lo;
@@ -69,27 +45,49 @@ typedef struct _KEYDATA_ {
     COLOR       color;
 } KEYDATA;
 
-KEYDATA keysLayout[MAX_KEY] = {
-    { .time = 0, .mask = B00000001, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  0, .R = 0xFF, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B00000010, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  1, .R = 0x3F, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B00000100, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  2, .R = 0x1F, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B00001000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  3, .R = 0x0F, .G = 0x00, .B = 0x00 } },
+/*
+┏━━━━┳━━━━┳━━━━┳━━━━┓
+┃ 00 ┃ 07 ┃ 08 ┃ 15 ┃
+┣━━━━╋━━━━╋━━━━╋━━━━┫
+┃ 01 ┃ 06 ┃ 09 ┃ 14 ┃
+┣━━━━╋━━━━╋━━━━╋━━━━┫
+┃ 02 ┃ 05 ┃ 10 ┃ 13 ┃
+┣━━━━╋━━━━╋━━━━╋━━━━┫
+┃ 03 ┃ 04 ┃ 11 ┃ 12 ┃
+┗━━━━┻━━━━┻━━━━┻━━━━┛
+*/
 
-    { .time = 0, .mask = B10000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  7, .R = 0x00, .G = 0xFF, .B = 0x00 } },
-    { .time = 0, .mask = B01000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  6, .R = 0x00, .G = 0x3F, .B = 0x00 } },
-    { .time = 0, .mask = B00100000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  5, .R = 0x00, .G = 0x1F, .B = 0x00 } },
-    { .time = 0, .mask = B00010000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  4, .R = 0x00, .G = 0x0F, .B = 0x00 } },
+typedef struct _KEYDATADEF_ {
+    COLOR   color;
+    uint16_t key;
+} KEYDATADEF;
 
-    { .time = 0, .mask = B00000001, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  8, .R = 0x00, .G = 0x00, .B = 0xFF } },
-    { .time = 0, .mask = B00000010, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index =  9, .R = 0x00, .G = 0x00, .B = 0x3F } },
-    { .time = 0, .mask = B00000100, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 10, .R = 0x00, .G = 0x00, .B = 0x1F } },
-    { .time = 0, .mask = B00001000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 11, .R = 0x00, .G = 0x00, .B = 0x0F } },
+#define MAKECOLORDEF(i, r, g, b)  { .index = (i), .R = (r), .G = (g), .B = (b) }
+#define MAKE_KEYDATADEF(i, r, g, b, k, e)   { .color = MAKECOLORDEF(i, r, g, b), .key = (uint16_t)(((e) << 8) | (k)) }
 
-    { .time = 0, .mask = B10000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 15, .R = 0xF0, .G = 0x00, .B = 0x00 } },
-    { .time = 0, .mask = B01000000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 14, .R = 0x00, .G = 0xF0, .B = 0x00 } },
-    { .time = 0, .mask = B00100000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 13, .R = 0x00, .G = 0x00, .B = 0xF0 } },
-    { .time = 0, .mask = B00010000, .pressed = false, .keyCode = { .word = makeWord(0, ' ') }, .color = { .index = 12, .R = 0xFF, .G = 0xFF, .B = 0xFF } },
+const KEYDATADEF layout[MAX_KEY] PROGMEM {
+    MAKE_KEYDATADEF(0, 0x0F, 0x0F, 0x00, KEY_ESC, 0),
+        MAKE_KEYDATADEF(7, 0x0F, 0x0F, 0x00, KEY_BACKSPACE, 0),
+            MAKE_KEYDATADEF(8, 0x0F, 0x0F, 0x00, KEY_TAB, 0),
+                MAKE_KEYDATADEF(15, 0x0F, 0x0F, 0x00, KEY_RETURN, 0),
+
+    MAKE_KEYDATADEF(1, 0x00, 0x0F, 0x00, 'c', KEY_LEFT_CTRL),
+        MAKE_KEYDATADEF(6, 0x00, 0x0F, 0x00, 'v', KEY_LEFT_CTRL),
+            MAKE_KEYDATADEF(9, 0x00, 0x0F, 0x00, 'a', KEY_LEFT_CTRL),
+                MAKE_KEYDATADEF(14, 0x00, 0x0F, 0x00, KEY_DELETE, 0),
+
+    MAKE_KEYDATADEF(2, 0x00, 0x00, 0x00, ' ', 0),
+        MAKE_KEYDATADEF(5, 0x0F, 0x0F, 0x0F, 'q', 0),
+            MAKE_KEYDATADEF(10, 0x0F, 0x00, 0x0F, KEY_UP_ARROW, 0),
+                MAKE_KEYDATADEF(13, 0x0F, 0x0F, 0x0F, 'e', 0),
+
+    MAKE_KEYDATADEF(3, 0x0F, 0x00, 0x00, 0xFF, 0xFF),
+        MAKE_KEYDATADEF(4, 0x0F, 0x00, 0x0F, KEY_LEFT_ARROW, 0),
+            MAKE_KEYDATADEF(11, 0x0F, 0x00, 0x0F, KEY_DOWN_ARROW, 0),
+                MAKE_KEYDATADEF(12, 0x0F, 0x00, 0x0F, KEY_RIGHT_ARROW, 0),
 };
+
+KEYDATA keysLayout[MAX_KEY];
 KEYDATA* keysLayout0 = &keysLayout[0];
 KEYDATA* keysLayout1 = &keysLayout[8];
 
@@ -97,9 +95,9 @@ uint8_t currentValue[2] = { 0, 0 };
 uint8_t& currentValue0 = currentValue[0];
 uint8_t& currentValue1 = currentValue[1];
 
-uint32_t  ticks = 0;
-volatile byte keyCnt0 = 0;
-volatile byte keyCnt1 = 0;
+// uint32_t  ticks = 0;
+// volatile byte keyCnt0 = 0;
+// volatile byte keyCnt1 = 0;
 
 // void keyboard0(void) {
 //     keyCnt0++;
@@ -109,11 +107,25 @@ volatile byte keyCnt1 = 0;
 //     keyCnt1++;
 // }
 
-void setLayout(uint16_t layout[]) {
+void setLayout(const KEYDATADEF defs[]) {
     for (int16_t i = 0; i < MAX_KEY; i++) {
-        keysLayout[i].keyCode.word = layout[i];
-        if (layout[i] == FUNC_KEYCODE) {
-            indexFuncKey = i;
+        uint8_t idx = pgm_read_byte(&defs[i].color.index);
+        uint8_t r = pgm_read_byte(&defs[i].color.R);
+        uint8_t g = pgm_read_byte(&defs[i].color.G);
+        uint8_t b = pgm_read_byte(&defs[i].color.B);
+        uint16_t key = pgm_read_word(&defs[i].key);
+
+        keysLayout[idx].time = 0;
+        keysLayout[idx].mask = (1 << (idx % 8));
+        keysLayout[idx].pressed = false;
+        keysLayout[idx].keyCode.word = key;
+        keysLayout[idx].color.index = idx;
+        keysLayout[idx].color.R = r;
+        keysLayout[idx].color.G = g;
+        keysLayout[idx].color.B = b;
+
+        if (key == FUNC_KEYCODE) {
+            indexFuncKey = idx;
 #ifdef DEBUG_INFO
             Serial.println(indexFuncKey);
 #endif
@@ -220,7 +232,7 @@ void setup() {
     Wire.write(B11111111);    //Конфигурация, все порты PCF8574P как вход
     Wire.endTransmission();
     
-    setLayout(layoutDef);
+    setLayout(layout);
     Keyboard.begin();
 
     // attachPCINT(digitalPinToPCINT(16), keyboard0, CHANGE);
@@ -272,7 +284,6 @@ void process(uint8_t& curValue, KEYDATA* layout) {
                                 processFuncKeyRelease(layout[i].keyCode.ext.lo);
                             }
                             else {
-                                // Keyboard.releaseAll();
                                 if (layout[i].keyCode.ext.lo) Keyboard.release(layout[i].keyCode.ext.lo);
                                 if (layout[i].keyCode.ext.hi) Keyboard.release(layout[i].keyCode.ext.hi);
                             }
