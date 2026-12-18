@@ -9,16 +9,9 @@
 #define MAX_KEY         (16)
 #define FUNC_KEYCODE    (0xFFFF)
 #define NO_KEYCODE      (0x0000)
-// #define REPEAT_TIME     (1000)
-// #define PRESSED_TIME    (500)
 
 #define STRIP_PIN   (4)   // пин ленты
 CRGB leds[MAX_KEY];
-// CRGB colors[] = { CRGB::Red, CRGB::Yellow, CRGB::Green, CRGB::Cyan, CRGB::Blue , CRGB::Magenta };
-// const size_t colCnt = sizeof(colors)/sizeof(colors[0]);
-
-char   valueKeyCode    = 0;
-int8_t  indexFuncKey    = -1;
 
 typedef struct _KEYCODE_EXT_ {
     uint8_t     lo;
@@ -76,12 +69,12 @@ const KEYDATADEF layout[MAX_KEY] PROGMEM {
             MAKE_KEYDATADEF(9, 0x00, 0x0F, 0x00, 'a', KEY_LEFT_CTRL),
                 MAKE_KEYDATADEF(14, 0x00, 0x0F, 0x00, KEY_DELETE, 0),
 
-    MAKE_KEYDATADEF(2, 0x00, 0x00, 0x00, ' ', 0),
+    MAKE_KEYDATADEF(2, 0x00, 0x00, 0x00, 0, 0),
         MAKE_KEYDATADEF(5, 0x0F, 0x0F, 0x0F, 'q', 0),
             MAKE_KEYDATADEF(10, 0x0F, 0x00, 0x0F, KEY_UP_ARROW, 0),
                 MAKE_KEYDATADEF(13, 0x0F, 0x0F, 0x0F, 'e', 0),
 
-    MAKE_KEYDATADEF(3, 0x0F, 0x00, 0x00, 0xFF, 0xFF),
+    MAKE_KEYDATADEF(3, 0x0F, 0x00, 0x00, 0x00, 0x00),
         MAKE_KEYDATADEF(4, 0x0F, 0x00, 0x0F, KEY_LEFT_ARROW, 0),
             MAKE_KEYDATADEF(11, 0x0F, 0x00, 0x0F, KEY_DOWN_ARROW, 0),
                 MAKE_KEYDATADEF(12, 0x0F, 0x00, 0x0F, KEY_RIGHT_ARROW, 0),
@@ -90,22 +83,6 @@ const KEYDATADEF layout[MAX_KEY] PROGMEM {
 KEYDATA keysLayout[MAX_KEY];
 KEYDATA* keysLayout0 = &keysLayout[0];
 KEYDATA* keysLayout1 = &keysLayout[8];
-
-uint8_t currentValue[2] = { 0, 0 };
-uint8_t& currentValue0 = currentValue[0];
-uint8_t& currentValue1 = currentValue[1];
-
-// uint32_t  ticks = 0;
-// volatile byte keyCnt0 = 0;
-// volatile byte keyCnt1 = 0;
-
-// void keyboard0(void) {
-//     keyCnt0++;
-// }
-
-// void keyboard1(void) {
-//     keyCnt1++;
-// }
 
 void setLayout(const KEYDATADEF defs[]) {
     for (int16_t i = 0; i < MAX_KEY; i++) {
@@ -123,86 +100,7 @@ void setLayout(const KEYDATADEF defs[]) {
         keysLayout[idx].color.R = r;
         keysLayout[idx].color.G = g;
         keysLayout[idx].color.B = b;
-
-        if (key == FUNC_KEYCODE) {
-            indexFuncKey = idx;
-#ifdef DEBUG_INFO
-            Serial.println(indexFuncKey);
-#endif
-        }
     }
-}
-
-bool processFuncKeyRelease(uint8_t code) {
-    switch (code) {
-        case KEY_UP_ARROW:
-        case KEY_DOWN_ARROW:
-        case KEY_LEFT_ARROW:
-        case KEY_RIGHT_ARROW:
-            return true;
-    }
-    return false;
-}
-
-bool processFuncKeyPress(uint8_t code) {
-    switch (code) {
-        case KEY_UP_ARROW:
-            if (valueKeyCode > 0) {
-                Keyboard.write(KEY_BACKSPACE);
-            }
-            if (valueKeyCode == 0) {
-                valueKeyCode = 'a' - 1;
-            }
-            valueKeyCode += 1;
-            if (valueKeyCode > 'z') {
-                valueKeyCode = 'a';
-            }
-            Keyboard.write(valueKeyCode);
-            return true;
-
-        case KEY_DOWN_ARROW:
-            if (valueKeyCode > 0) {
-                Keyboard.write(KEY_BACKSPACE);
-            }
-            if (valueKeyCode == 0) {
-                valueKeyCode = 'z' + 1;
-            }
-            valueKeyCode --;
-            if (valueKeyCode < 'a') {
-                valueKeyCode = 'z';
-            }
-            Keyboard.write(valueKeyCode);
-            return true;
-
-        case KEY_LEFT_ARROW:
-            if (valueKeyCode > 0) {
-                Keyboard.write(KEY_BACKSPACE);
-            }
-            if (valueKeyCode == 0) {
-                valueKeyCode = 'm';
-            }
-            valueKeyCode -= 4;
-            if (valueKeyCode < 'a') {
-                valueKeyCode = 'z';
-            }
-            Keyboard.write(valueKeyCode);
-            return true;
-
-        case KEY_RIGHT_ARROW:
-            if (valueKeyCode > 0) {
-                Keyboard.write(KEY_BACKSPACE);
-            }
-            if (valueKeyCode == 0) {
-                valueKeyCode = 'm';
-            }
-            valueKeyCode += 4;
-            if (valueKeyCode > 'z') {
-                valueKeyCode = 'a';
-            }
-            Keyboard.write(valueKeyCode);
-            return true;
-    }
-    return false;
 }
 
 void setup() {
@@ -235,12 +133,6 @@ void setup() {
     setLayout(layout);
     Keyboard.begin();
 
-    // attachPCINT(digitalPinToPCINT(16), keyboard0, CHANGE);
-    // attachPCINT(digitalPinToPCINT(14), keyboard1, CHANGE);
-    // delay(100);
-    // keyCnt0 = 0;
-    // keyCnt1 = 0;
-
     fill_solid(leds, MAX_KEY, CRGB::Black);
     for (uint8_t i = 0; i < MAX_KEY; i++) {
         auto data = keysLayout[i].color;
@@ -249,45 +141,27 @@ void setup() {
     FastLED.show();
 }
 
-inline void readValue(int addr, uint8_t& value) {
+inline uint8_t readValue(int addr) {
     Wire.requestFrom(addr, 1);
     while (!Wire.available());
-    value = ~Wire.read();
+    return ~Wire.read();
 }
 
-void process(uint8_t& curValue, KEYDATA* layout) {
+void process(uint8_t curValue, KEYDATA* layout) {
     uint32_t time = millis();
     for (int i = 0; i < MAX_KEY / 2; i++) {
-        uint8_t value = (layout[i].mask & curValue) > 0;
+        bool value = (layout[i].mask & curValue) > 0;
         if (value != layout[i].pressed) {
-            if (time - layout[i].time > 50) {
+            if (time - layout[i].time >= 50) {
                 layout[i].pressed = value;
                 if (layout[i].keyCode.word) {
-                    if (layout[i].keyCode.word == FUNC_KEYCODE) {
-                        if (!value) {
-                            Keyboard.releaseAll();
-                            valueKeyCode = 0;
-                        }
+                    if (value) {
+                            if (layout[i].keyCode.ext.hi) Keyboard.press(layout[i].keyCode.ext.hi);
+                            if (layout[i].keyCode.ext.lo) Keyboard.press(layout[i].keyCode.ext.lo);
                     }
                     else {
-                        if (value) {
-                            if (indexFuncKey >= 0 && indexFuncKey < MAX_KEY && layout[indexFuncKey].pressed) {
-                                processFuncKeyPress(layout[i].keyCode.ext.lo);
-                            }
-                            else {
-                                if (layout[i].keyCode.ext.hi) Keyboard.press(layout[i].keyCode.ext.hi);
-                                if (layout[i].keyCode.ext.lo) Keyboard.press(layout[i].keyCode.ext.lo);
-                            }
-                        }
-                        else {
-                            if (indexFuncKey >= 0 && indexFuncKey < MAX_KEY && layout[indexFuncKey].pressed) {
-                                processFuncKeyRelease(layout[i].keyCode.ext.lo);
-                            }
-                            else {
-                                if (layout[i].keyCode.ext.lo) Keyboard.release(layout[i].keyCode.ext.lo);
-                                if (layout[i].keyCode.ext.hi) Keyboard.release(layout[i].keyCode.ext.hi);
-                            }
-                        }
+                            if (layout[i].keyCode.ext.lo) Keyboard.release(layout[i].keyCode.ext.lo);
+                            if (layout[i].keyCode.ext.hi) Keyboard.release(layout[i].keyCode.ext.hi);
                     }
                 }
             }
@@ -297,10 +171,6 @@ void process(uint8_t& curValue, KEYDATA* layout) {
 }
 
 void loop() {
-    readValue(0x20, currentValue0);
-    readValue(0x21, currentValue1);
-    process(currentValue0, keysLayout0);
-    process(currentValue1, keysLayout1);
-    // keyCnt0 = 0;
-    // keyCnt1 = 0;
+    process(readValue(0x20), keysLayout0);
+    process(readValue(0x21), keysLayout1);
 }
