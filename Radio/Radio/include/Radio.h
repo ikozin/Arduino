@@ -4,9 +4,7 @@
 #include <EEPROM.h>
 #include <Wire.h>
 #include <SPI.h>
-#include <Datime.h>
 #include <GyverIO.h>
-#include <GyverDS3231.h>
 #include "LiquidCrystal_I2C.h"
 #include "Melodies.h"
 #include "MP1090S.h"
@@ -15,16 +13,10 @@
 const int lcdLines = 4;
 const int lcdRows = 20;
 
-const int radio_RST = 8;
-const int radio_SEN = 9;
+const int radio_RST = (A1);
+const int radio_SEN = (A0);
 
-const int TONE_PIN = 10;
-
-const int controlPin = 3; // 3 or 2 only!!! так как используется прерывание
-const int pinStationUp = 4;
-const int pinStationDown = 5;
-const int pinVolumeUp = 7;
-const int pinVolumeDown = 6;
+const int TONE_PIN = (A2);
 
 const byte MODE_CLOCK = 0;
 const byte MODE_ALARM = 1;

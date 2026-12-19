@@ -21,4 +21,7 @@ bld/
 # Visual Studio 2015 cache/options directory
 .vs/
 
+# AI agent cache
+.gigacode_vsc/plans/
+
 git

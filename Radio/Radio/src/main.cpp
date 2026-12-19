@@ -17,6 +17,35 @@ AUDIO
 3 - MIC
 4 - RIGHT
 
+
+           ┌──────────┬─────────────┬──────────┐
+          ─┤ PD1 (D1) │ Arduino Pro │   RAW    ├─
+           ├──────────┤     Mini    ├──────────┤
+          ─┤ PD0 (D0) │             │   GND    ├─
+           ├──────────┤             ├──────────┤
+          ─┤  RESET   │             │  RESET   ├─
+           ├──────────┤             ├──────────┤
+          ─┤   GND    │             │   VCC    ├─
+           ├──────────┤             ├──────────┤
+          ─┤ PD2 (D2) │             │ PC3 (A3) ├─
+           ├──────────┤             ├──────────┤
+          ─┤ PD3 (D3) │             │ PC2 (A2) ├─   BUZZER
+           ├──────────┤             ├──────────┤
+          ─┤ PD4 (D4) │             │ PC1 (A1) ├─   (~RST~) MP1090S
+           ├──────────┤             ├──────────┤
+          ─┤ PD5 (D5) │             │ PC0 (A0) ├─   (~SEN~) MP1090S
+           ├──────────┤             ├──────────┤
+          ─┤ PD6 (D6) │             │ PB5 (D13)├─
+           ├──────────┤             ├──────────┤
+          ─┤ PD7 (D7) │             │ PB4 (D12)├─   TTP223
+           ├──────────┤             ├──────────┤
+ TTP223   ─┤ PB0 (D8) │             │ PB3 (D11)├─   TTP223
+           ├──────────┤             ├──────────┤
+ TTP223   ─┤ PB1 (D9) │             │ PB2 (D10)├─   TTP223
+           └──────────┴─────────────┴──────────┘
+
+  
+
 MP1090S
          ___ ___
  SDA SCL SEN RST
@@ -48,36 +77,63 @@ MP1090S
 | E |   |   | . | > | N | ^ | n |   |   |   | Ы | п |   |   |   |   |
 | F |   |   | / | ? | O | _ | o |   |   |   | Э | т |   |   |   |   |
 
+
+https://microsin.net/adminstuff/hardware/ds3231-extremely-accurate-rtc.html
 */
 
+#include <Arduino.h>
 #include "Radio.h"
 #include "Storage.h"
 #include "StringN.h"
 #include "GyverIO.h"
 #include "GyverMenu.h"
-#include "GyverDS3231Min.h"
+#include "RTClib.h"                 //https://microsin.net/adminstuff/hardware/ds3231-extremely-accurate-rtc.html
+#include "strings.h"
+#include "menu_strings.h"
 
 #ifndef ARDUINO_AVR_PRO
 #error Select board: Arduino Pro Mini 
 #endif
 
+#define DEBUG_CONSOLE
+
+ #ifdef DEBUG_CONSOLE
+    void LOG(const char* str, ...) {
+        va_list args;
+        va_start(args, str);
+        while (*str) {
+            if (*str == '$' && str[1]) {
+                ++str;
+                switch (*str) {
+                    case 'i': Serial.print(va_arg(args, int)); break;
+                    case 'l': Serial.print(va_arg(args, long)); break;
+                    case 'x': Serial.print("0x");Serial.print(va_arg(args, int), HEX); break;
+                }
+            } else {
+                Serial.print(*str);
+            }
+            ++str;
+        }
+
+        va_end(args);
+        Serial.println();
+        return;
+    }    
+#else
+    #define LOG(...)
+#endif
+
 unsigned long lasttime = 0; // время последнего срабатывания прерывания, для исключения дребезга и мнгновенного срабатывания несколько раз.
+String24 text;
+volatile uint8_t mode  = MODE_SETTING;
 
-LiquidCrystal_I2C lcd(0);
-GyverMenu menu(lcdRows, lcdLines);
-GyverDS3231Min  rtc;
-Storage storage; 
-
-String24 text; 
-volatile uint8_t mode  = MODE_CLOCK;
-
-byte _L1[8] = { B00000, B00000, B00000, B00000, B00000, B11111, B11111, B11111 };
-byte _L2[8] = { B11111, B11111, B11111, B00000, B00000, B00000, B00000, B00000 };
-byte _L3[8] = { B11111, B11111, B11111, B00000, B00000, B00000, B11111, B11111 };
-byte _B1[8] = { B00111, B01111, B11111, B11111, B11111, B11111, B11111, B11111 };
-byte _B2[8] = { B11100, B11110, B11111, B11111, B11111, B11111, B11111, B11111 };
-byte _B3[8] = { B11111, B11111, B11111, B11111, B11111, B11111, B01111, B00111 };
-byte _B4[8] = { B11111, B11111, B11111, B11111, B11111, B11111, B11110, B11100 };
+const byte _L1[8] = { B00000, B00000, B00000, B00000, B00000, B11111, B11111, B11111 };
+const byte _L2[8] = { B11111, B11111, B11111, B00000, B00000, B00000, B00000, B00000 };
+const byte _L3[8] = { B11111, B11111, B11111, B00000, B00000, B00000, B11111, B11111 };
+const byte _B1[8] = { B00111, B01111, B11111, B11111, B11111, B11111, B11111, B11111 };
+const byte _B2[8] = { B11100, B11110, B11111, B11111, B11111, B11111, B11111, B11111 };
+const byte _B3[8] = { B11111, B11111, B11111, B11111, B11111, B11111, B01111, B00111 };
+const byte _B4[8] = { B11111, B11111, B11111, B11111, B11111, B11111, B11110, B11100 };
 
 const char digit_0_top[] = "\x04""\x02""\x05 ";
 const char digit_1_top[] = "\x02""\x05""\x20 ";
@@ -127,19 +183,19 @@ const char *const digits_bottom[] = {
     digit_9_bottom,
 };
 
-const char months[12][9] = {
-  "\xC7\xBD\xB3""ap\xC4",
-  "\xE4""e\xB3pa\xBB\xC4",
-  "\xBC""ap\xBF",
-  "a\xBEpe\xBB\xC4",
-  "\xBC""a\xB9",
-  "\xB8\xC6\xBD\xC4",
-  "\xB8\xC6\xBB\xC4",
-  "a\xB3\xB4yc\xBF",
-  "ce\xBD\xBF\xC7\xB2p\xC4",
-  "o\xBA\xBF\xC7\xB2p\xC4",
-  "\xBDo\xC7\xB2p\xC4",
-  "\xE3""e\xBA""a\xB2p\xC4",
+const char* months[12] = {
+  month01,  //"\xC7\xBD\xB3\x61\x70\xC4",
+  month02,  //"\xE4\x65\xB3\x70\x61\xBB\xC4",
+  month03,  //"\xBC\x61\x70\xBF",
+  month04,  //"\x61\xBE\x70\x65\xBB\xC4",
+  month05,  //"\xBC\x61\xB9",
+  month06,  //"\xB8\xC6\xBD\xC4",
+  month07,  //\xB8\xC6\xBB\xC4",
+  month08,  //"\x61\xB3\xB4\x79\x63\xBF",
+  month09,  //"\x63\x65\xBD\xBF\xC7\xB2\x70\xC4",
+  month10,  //"\x6F\xBA\xBF\xC7\xB2\x70\xC4",
+  month11,  //"\xBD\x6F\xC7\xB2\x70\xC4",
+  month12,  //\xE3\x65\xBA\x61\xB2\x70\xC4",
 };
 
 typedef struct {
@@ -195,58 +251,57 @@ typedef struct {
 	char name[21];
 } RadioItem;
 
-// Важно: русские буквы, видимо в unicode, так как массив с ними переполнен, да и вывод их не совпадает (кодировка)
 const RadioItem radioList[] PROGMEM = {
-  { 87500, "Business FM     87,5"},                                       // 0 - Business FM
-  { 87900, "Like FM         87,9"},                                       // 1 - Like FM
-  { 88300, "Pe\xBFpo FM        88,3"},                                    // 2 - Ретро FM
-  { 88700, "\xB0\xBCop FM         88,7"},                                 // 3 - Юмор FM
-  { 89100, "Pa\xE3\xB8o Jazz      89,1"},                                 // 4 - Радио Jazz
-  { 89500, "Ka\xBB\xB8\xBD""a Kpac\xBD""a\xC7  89,5"},                    // 5 - Радио Калина Красная
-  { 89900, "Pa\xE3\xB8o Pe\xBAop\xE3    89,9"},                           // 6 - Радио Рекорд
-  { 90300, "A\xB3\xBFopa\xE3\xB8o       90,3"},                           // 7 - Авторадио
-  { 90800, "Relax FM        90,8"},                                       // 8 - Relax FM
-  { 91200, "Pa\xE3\xB8o Sputnik   91,2"},                                 // 9 - Радио Sputnik
-  { 91600, "Pa\xE3\xB8o Ky\xBB\xC4\xBFypa  91,6"},                        //10 - Радио Культура
-  { 92000, "Moc\xBA\xB3""a FM       92,0"},                               //11 - Москва FM
-  { 92400, "Pa\xE3\xB8o \xE0""a\xC0""a      92,4"},                       //12 - Радио Дача
-  { 92800, "Pa\xE3\xB8o Kap\xBD""a\xB3""a\xBB  92,8"},                    //13 - Радио Карнавал
-  { 93200, "STUDIO 21       93,2"},                                       //14 - STUDIO 21
-  { 93600, "Ko\xBC\xBC""epca\xBD\xBF\xC2 FM  93,6"},                      //15 - Коммерсант FM
-  { 94000, "Boc\xBFo\xBA FM       94,0"},                                 //16 - Восток FM
-  { 94400, "C\xBEop\xBF\xB8\xB3\xBDoe Pa\xE3\xB8o94,4"},                  //17 - Первое Спортивное Радио
-  { 94800, "\xA1o\xB3op\xB8\xBF Moc\xBA\xB3""a  94,8"},                   //18 - Говорит Москва
-  { 95200, "Rock FM         95,2"},                                       //19 - Rock FM
-  { 95600, "Pa\xE3\xB8o \xA4\xB3""e\xB7\xE3""a    95,6"},                 //20 - Радио Звезда
-  { 96000, "\xE0opo\xB6\xBDoe pa\xE3\xB8o  96,0"},                        //21 - Дорожное радио
-  { 96400, "Ta\xBA""c\xB8 FM        96,4"},                               //22 - Такси FM
-  { 96800, "\xE0""e\xBF""c\xBAoe pa\xE3\xB8o   96,8"},                    //23 - Детское радио
-  { 97200, "Pa\xE3\xB8o K\xA8        97,2"},                              //24 - Радио КП
-  { 97600, "Bec\xBF\xB8 FM        97,6"},                                 //25 - Вести FM
-  { 98000, "Pa\xE3\xB8o \xACo\xBAo\xBB""a\xE3   98,0"},                   //26 - Радио Шоколад
-  { 98400, "Ho\xB3oe Pa\xE3\xB8o     98,4"},                              //27 - Новое Радио
-  { 98800, "Pa\xE3\xB8o Romantika 98,8"},                                 //28 - Радио Romantika
-  { 99200, "Pa\xE3\xB8o Op\xAA""e\xB9     99,2"},                         //29 - Радио Орфей
-  { 99600, "Pycc\xB8\xA6 X\xB8\xBF      99,6"},                           //30 - Радио Русский Хит
-  {100100, "Cepe\xB2p\xC7\xBD\xC3\xB9 \xE3o\xB6\xE3\xC4    "},            //31 - Серебряннй дождь
-  {100500, "\xA3""apa FM        100,5"},                                  //32 - Жара FM
-  {101200, "DFM            101,2"},                                       //33 - DFM
-  {101800, "Ha\xC1""e pa\xE3\xB8o     101,7"},                            //34 - Наше Радио
-  {102100, "Mo\xBD\xBF""e-Kap\xBBo    102,1"},                            //35 - Монте-Карло
-  {102500, "Comedy Radio   102,5"},                                       //36 - Comedy Radio
-  {103000, "\xAC""a\xBD""co\xBD         103,0"},                          //37 - Шансон
-  {103400, "Ma\xC7\xBA           103,4"},                                 //38 - Маяк
-  {103700, "Maximum        103,7"},                                       //39 - Maximum
-  {104200, "Pa\xE3\xB8o ENERGY   104,2"},                                 //40 - Радио ENERGY
-  {104700, "Pa\xE3\xB8o 7        104,7"},                                 //41 - Радио 7
-  {105000, "Pa\xE3\xB8o \xA1op\xE3oc\xBF\xC4 105,2"},                     //42 - Радио Гордость
-  {105300, "Capital FM     105,2"},                                       //43 - Capital FM
-  {105700, "Pycc\xBAoe pa\xE3\xB8o  105,7"},                              //44 - Русское радио
-  {106200, "E\xB3po\xBE""a \xA8\xBB\xC6""c    106,2"},                    //45 - Европа Плюс
-  {106600, "Love Radio     106,6"},                                       //46 - Love Radio
-  {107000, "KIS FM         107,0"},                                       //47 - KISS FM
-  {107400, "X\xB8\xBF FM         107,4"},                                 //48 - Хит FM
-  {107800, "M\xB8\xBB\xB8\xE5""e\xB9""c\xBA""a\xC7 \xB3o\xBB\xBD""a   "}, //49 - Милицейская волна
+  { 87500, radio01 },
+  { 87900, radio02 },
+  { 88300, radio03 },
+  { 88700, radio04 },
+  { 89100, radio05 },
+  { 89500, radio06 },
+  { 89900, radio07 },
+  { 90300, radio08 },
+  { 90800, radio09 },
+  { 91200, radio10 },
+  { 91600, radio11 },
+  { 92000, radio12 },
+  { 92400, radio13 },
+  { 92800, radio14 },
+  { 93200, radio15 },
+  { 93600, radio16 },
+  { 94000, radio17 },
+  { 94400, radio18 },
+  { 94800, radio19 },
+  { 95200, radio20 },
+  { 95600, radio21 },
+  { 96000, radio22 },
+  { 96400, radio23 },
+  { 96800, radio24 },
+  { 97200, radio25 },
+  { 97600, radio26 },
+  { 98000, radio27 },
+  { 98400, radio28 },
+  { 98800, radio29 },
+  { 99200, radio30 },
+  { 99600, radio31 },
+  {100100, radio32 },
+  {100500, radio33 },
+  {101200, radio34 },
+  {101800, radio35 },
+  {102100, radio36 },
+  {102500, radio37 },
+  {103000, radio38 },
+  {103400, radio39 },
+  {103700, radio40 },
+  {104200, radio41 },
+  {104700, radio42 },
+  {105000, radio43 },
+  {105300, radio44 },
+  {105700, radio45 },
+  {106200, radio46 },
+  {106600, radio47 },
+  {107000, radio48 },
+  {107400, radio49 },
+  {107800, radio50 },
 };
 const int listSize = sizeof(radioList) / sizeof(RadioItem);
 
@@ -276,25 +331,73 @@ const char *playList[] = {
     song22,
     song23,
     song24,
+    song25,
 };
 const int playListSize = sizeof(playList) / sizeof(char*);
 
-void error(const char *text) {
-    Serial.println(text);
+LiquidCrystal_I2C lcd(0);
+GyverMenu menu(lcdRows, lcdLines);
+//GyverDS3231Min  rtc;
+RTC_DS3231 rtc;
+Storage<listSize, playListSize, 15> storage; 
+
+// Маппинг: PB0=D8=Down, PB1=D9=Control, PB2=D10=Up, PB3=D11=Right, PB4=D12=Left
+
+enum ButtonPin : uint8_t {
+    BTN_DOWN = 0,   // PB0 (D8)
+    BTN_CONTROL,    // PB1 (D9)
+    BTN_UP,         // PB2 (D10)
+    BTN_LEFT,       // PB3 (D11)
+    BTN_RIGHT,      // PB4 (D12)
+    BTN_COUNT
+};
+
+#define ButtonControl   (values[BTN_CONTROL])
+#define ButtonUp        (values[BTN_UP])
+#define ButtonDown      (values[BTN_DOWN])
+#define ButtonLeft      (values[BTN_LEFT])
+#define ButtonRight     (values[BTN_RIGHT])
+
+volatile uint8_t values[BTN_COUNT] = { 0, 0, 0, 0, 0 };
+static uint8_t oldPINB = 0xFF;
+
+// Обработчик запросов прерывания от пинов D8..D12 (PB0..PB4)
+ISR(PCINT0_vect) {
+    uint8_t value = PINB;
+    uint8_t changedbits = value ^ oldPINB;
+    oldPINB = value;
+
+    for (uint8_t i = 0; i < BTN_COUNT; i++) {
+        if (changedbits & bit(i)) {
+            values[i] = value & bit(i);
+        }
+    }
+}
+
+volatile int delayLoopCnt = 0;
+
+#define UPDATE_TIME_PERIOD  (60)
+volatile uint8_t    updatetime = UPDATE_TIME_PERIOD;
+// Обработчик прерывания на D2
+void isr_time() { updatetime ++; }
+
+void error(const char *info) {
+    LOG(info);
     lcd.clear();
     lcd.home();
-    lcd.print(text);
+    lcd.print(info);
     for (;;);
 }
 
 void displayDate(uint8_t day, uint8_t month, uint16_t year) {
-    text = "  ";
-    text += day;
-    text += ' ';
-    text += months[month - 1];
-    text += ' ';
-    text += year;
-    text += "  ";
+    text.clear();
+    text.add("  ");
+    text.add(day);
+    text.add(' ');
+    text.add(months[month - 1]);
+    text.add(' ');
+    text.add(year);
+    text.add("  ");
     lcd.setCursor((lcdRows - text.length()) >> 1, 0);
     lcd.print(text);
 }
@@ -487,42 +590,40 @@ void play_rtttl(const char *song) {
 }
 
 void switchmode() {
-    noInterrupts();
-    unsigned long t = millis();
-    if (t - lasttime > 500) {
-        switch (mode) {
-            case MODE_CLOCK:
-                mode = MODE_RADIO;
-                break;
-            case MODE_ALARM:
-                mode = MODE_CLOCK;
-                break;
-            case MODE_RADIO:
-                mode = MODE_SETTING;
-                break;
-            case MODE_SETTING:
-                mode = MODE_CLOCK;
-                    break;
-            default:
-                error("MODE ERROR");
-        }
-        lasttime = t;
+    switch (mode) {
+        case MODE_CLOCK:
+            mode = MODE_RADIO;
+            break;
+        case MODE_ALARM:
+            mode = MODE_CLOCK;
+            break;
+        case MODE_RADIO:
+            mode = MODE_SETTING;
+            break;
+        case MODE_SETTING:
+            mode = MODE_CLOCK;
+            break;
+        default:
+            error("MODE ERROR");
     }
-    interrupts();
 }
 
-bool checkAlarmTime(AlarmItem *pAlarmData, Datime now, int dayOfWeek) {
+bool checkAlarmTime(AlarmItem *pAlarmData, DateTime now, int dayOfWeek) {
     if (pAlarmData->week & (1 << dayOfWeek)) {
-        if (now.hour == pAlarmData->hour 
-            && now.minute == pAlarmData->minute
-            && now.second == pAlarmData->second) {
+        if (now.hour() == pAlarmData->hour 
+            && now.minute() == pAlarmData->minute
+            && now.second() == pAlarmData->second) {
             return true;
         }
     }
     return false;
 }
 
-void showRadioVolume() {
+void setRadioVolume(uint8_t volume) {
+    if (storage.SetVolume(volume)) {
+        storage.save();
+        MP1090S::SetVolume(storage.GetVolume());
+    }
     if (mode == MODE_RADIO) {
         int i;
         lcd.setCursor(5, 3);
@@ -533,12 +634,18 @@ void showRadioVolume() {
             lcd.print(" ");
         }
     }
-    MP1090S::SetVolume(storage.GetVolume());
 }
 
-void showRadioStation() {
-    storage.SetIndex(constrain(storage.GetIndex(), 0, listSize - 1));
-    uint8_t *p_item = (uint8_t *)(radioList + storage.GetIndex());
+void setRadioStation(uint8_t index) {
+    uint8_t *p_item = nullptr;
+    if (storage.SetIndex(index)) {
+        p_item = (uint8_t *)(radioList + storage.GetIndex());
+        long wave = (long)pgm_read_dword_near(p_item);
+        MP1090S::SetStation(wave);
+        storage.save();
+    } else {
+        p_item = (uint8_t *)(radioList + storage.GetIndex());
+    }
     if (mode == MODE_RADIO) {
         uint8_t *p_name = p_item + sizeof(long);
 
@@ -550,61 +657,69 @@ void showRadioStation() {
 
         lcd.setCursor(0, 2);
         text.clear();
-        text.add("C\xBF""a\xBD\xE5\xB8\xC7 ");  // "Станция "
+        text.add(ui_station1);                  // "Станция "
         text.add(storage.GetIndex() + 1);
-        text.add(" \xB8\xB7 ");                 // " из "
+        text.add(ui_station2);                  // " из "
         text.add(listSize);
-        // sprintf(text, "C\xBF""a\xBD\xE5\xB8\xC7 %2d \xB8\xB7 %d ", storage.GetIndex() + 1, listSize);
         lcd.print(text);
     }
-    long wave = (long)pgm_read_dword_near(p_item);
-    MP1090S::SetStation(wave);
-    storage.Save();
 }
 
+
+
 void radioButtons() {
-    if (digitalRead(pinVolumeUp) == LOW) {
-        storage.SetVolume(storage.GetVolume() - 1);
-        showRadioVolume();
-        storage.Save();
+    if (ButtonControl > 0) {
+        LOG("ButtonControl");
+        ButtonControl = 0;
+        switchmode();
+        return;
     }
-    if (digitalRead(pinVolumeDown) == LOW) {
-        storage.SetVolume(storage.GetVolume() + 1);
-        showRadioVolume();
-        storage.Save();
+    if (ButtonUp > 0) {
+        LOG("ButtonUp");
+        ButtonUp = 0;
+        setRadioVolume(storage.GetVolume() + 1);
+        return;
     }
-    if (digitalRead(pinStationUp) == LOW) {
-        storage.SetIndex(storage.GetIndex() - 1);
-        showRadioStation();
-        storage.Save();
+    if (ButtonDown > 0) {
+        LOG("ButtonDown");
+        ButtonDown = 0;
+        setRadioVolume(storage.GetVolume() - 1);
+        return;
     }
-    if (digitalRead(pinStationDown) == LOW) {
-        storage.SetIndex(storage.GetIndex() + 1);
-        showRadioStation();
-        storage.Save();
+    if (ButtonLeft > 0) {
+        LOG("ButtonLeft");
+        ButtonLeft = 0;
+        setRadioStation(storage.GetIndex() - 1);
+        return;
     }
-    
+    if (ButtonRight > 0) {
+        LOG("ButtonRight");
+        ButtonRight = 0;
+        setRadioStation(storage.GetIndex() + 1);
+        return;
+    }    
 }
 
 bool checkAlarm() {
-    Datime now = rtc.getTime();
-    uint8_t dayOfWeek = now.weekDay();
+    // LOG("checkAlarm");
+    DateTime now = rtc.now();
+    uint8_t dayOfWeek = now.dayOfTheWeek();
     dayOfWeek = (dayOfWeek == 0) ? 6 : dayOfWeek - 1;
 
     for (uint16_t i = 0; i < storage.GetAlarmSize(); i++) {
         AlarmItem *pAlarmData = storage.GetAlarm(i);
-        if (pAlarmData->state != ALARM_STATE::Off) break;
+        if (pAlarmData->state == ALARM_STATE::Off) break;
         if (checkAlarmTime(pAlarmData, now, dayOfWeek)) {
-            if (pAlarmData->mode == ALARM_MODE::Voice) {
+            if (pAlarmData->mode == ALARM_MODE::Mute) {
                 if (storage.GetVolume() > 0) {
-                    storage.SetVolume(0);
-                    showRadioVolume();
-                    storage.Save();
+                    setRadioVolume(0);
                 }
             }
-            if (pAlarmData->mode == ALARM_MODE::Mute) {
+            if (pAlarmData->mode == ALARM_MODE::Voice) {
                 pCurrentAlarm = pAlarmData;
                 mode = MODE_ALARM;
+                setRadioStation(pCurrentAlarm->radio);
+                setRadioVolume(pCurrentAlarm->volume);
             }
             return true;
         }
@@ -643,33 +758,47 @@ bool checkAlarm() {
 }
 
 void loopClock() {
+    LOG("CLOCK");
     lcd.clear();
+    updatetime = UPDATE_TIME_PERIOD;
     while (mode == MODE_CLOCK) {
-        if (checkAlarm()) {
+        radioButtons();
+        if ((delayLoopCnt >= 10) && checkAlarm()) {
+            delayLoopCnt = 0;
             break;
         }
-        radioButtons();
-        Datime now = rtc.getTime();
-        displayDate(now.year, now.month, now.day);
-        if (checkAlarm()) {
-            break;
+        if (updatetime >= UPDATE_TIME_PERIOD) {
+            updatetime = 0;
+            DateTime now = rtc.now();
+            displayDate(now.day(), now.month(), now.year());
+            if (checkAlarm()) break;
+            displayTime(now.hour(), now.minute());
+        } else {
+            delay(100);
         }
-        radioButtons();
-        displayTime(now.hour, now.minute);
+        delayLoopCnt++;
     }
 }
 
 void loopRadio() {
+    LOG("RADIO");
     lcd.clear();
     lcd.setCursor(0, 1);
     lcd.print(F("--------------------"));
     lcd.setCursor(0, 3);
-    lcd.print(F("\xA1po\xBC:"));    // "Гром:"
-    showRadioStation();
-    showRadioVolume();
+    lcd.print(ui_volume);    // "Гром:"
+    setRadioStation(storage.GetIndex());
+    if (checkAlarm()) return;
+    setRadioVolume(storage.GetVolume());
+    if (checkAlarm()) return;
     while (mode == MODE_RADIO) {
-        if (checkAlarm()) break;
+        if ((delayLoopCnt >= 10) && checkAlarm()) {
+            delayLoopCnt = 0;
+            break;
+        }
         radioButtons();
+        delay(100);
+        delayLoopCnt++;
     }
 }
 
@@ -678,38 +807,26 @@ void loopAlarm() {
 
     AlarmItem *pAlarmData = pCurrentAlarm;
     lcd.setCursor(6, 0);
-    lcd.print(F("\xA0\xA9\xE0\xA5\xA7""bH\xA5K"));  // "БУДИЛЬНИК"
+    lcd.print(F(ui_alarm));  // "БУДИЛЬНИК"
     displayTime(pAlarmData->hour, pAlarmData->minute);
+    
+    int play = storage.GetCurrentPlay();
+    const char *song = playList[play];
+    play_rtttl(song);
 
-    for (int count = 0; count < 1 && mode == MODE_ALARM; count ++) {
-        int play = storage.GetCurrentPlay();
-        const char *song = playList[play++];
-
-        play_rtttl(song);
-        // Пауза в 1 секунду
-        for (int i = 0; i < 10 && mode == MODE_ALARM; i++) delay(100);
-        // Сохраняем номер след. музыки
-        if (play >= playListSize) play = 0;
-        storage.SetCurrentPlay(play);
-    }
-    if (mode == MODE_ALARM) {
-        if (storage.GetVolume() == 0) {
-            storage.SetVolume(pAlarmData->volume);
-        }
-        showRadioVolume();
-    }
-    storage.Save();
+    storage.SetNextPlay();
+    storage.save();
     mode = MODE_CLOCK;
 }
 
 void showMenu() {
-    Datime now = rtc.getTime();
-    setting.year = now.year;
-    setting.month = now.month;
-    setting.day = now.day;
-    setting.hour = now.hour;
-    setting.minute = now.minute;
-    setting.second = now.second;
+    DateTime now = rtc.now();
+    setting.year = now.year();
+    setting.month = now.month();
+    setting.day = now.day();
+    setting.hour = now.hour();
+    setting.minute = now.minute();
+    setting.second = now.second();
 
     memset(alarm, 0, sizeof(alarm));
     for (int i = 0; i < ALARM_SIZE; i++) {
@@ -729,30 +846,25 @@ void showMenu() {
         dst->radio = src->radio;
     }
     menu.refresh();
+    menu.home();
 }
 
-
-
-
 void actionExit() {
-    mode = MODE_CLOCK;
+    switchmode();
+    //menu.home();
 }
 
 void actionDateSave() {
-    Datime date = rtc.getTime();
-    date.year = setting.year;
-    date.month = setting.month;
-    date.day = setting.day;
-    rtc.setTime(date);
+    DateTime now = rtc.now();
+    DateTime date = DateTime(setting.year, setting.month, setting.day, now.hour(), now.minute(), now.second());
+    rtc.adjust(date);
     menu.back();
 }
 
 void actionTimeSave() {
-    Datime date = rtc.getTime();
-    date.hour = setting.hour;
-    date.minute = setting.minute;
-    date.second = setting.second;
-    rtc.setTime(date);
+    DateTime now = rtc.now();
+    DateTime date = DateTime(now.year(), now.month(), now.day(), setting.hour, setting.minute, setting.second);
+    rtc.adjust(date);
     menu.back();
 }
 
@@ -778,44 +890,134 @@ void actionAlarmSave() {
         dst->volume = src->mode ? src->volume : 0;
         dst->radio = src->mode ? src->radio : 0;
     }
-    storage.Save();
+    storage.save();
+    #ifdef DEBUG_CONSOLE
+    LOG("Addr=$x, Ind=$i Vol=$i Cor=$i Cur=$i", storage.GetAddress(), storage.GetIndex(), storage.GetVolume(), storage.GetCorrSec(), storage.GetCurrentPlay());
+    for (uint16_t i = 0; i < storage.GetAlarmSize(); i++) {
+        AlarmItem* alarm = storage.GetAlarm(i);
+        LOG("$x, $i:$i:$i, $x, $i, $i[$i]", 
+            (int)alarm->state, 
+            (int)alarm->hour, 
+            (int)alarm->minute, 
+            (int)alarm->second, 
+            (int)alarm->week, 
+            (int)alarm->mode,
+            (int)alarm->radio,
+            (int)alarm->volume);
+    }
+    #endif
     menu.back();
 }
 
 char* getAlarmTitle(DEVICE_SETTING_ALARM* value) {
     text.clear();
     if (!value->state) {
-        text = F("[\xBEyc\xBFo]");
+        text.add(F(menu_empty));
         return text.c_str();
     }
-    text = value->mode ? F("[B\xBA\xBB]  ") : F("[B\xC3\xBA\xBB] ");
-    if (value->hour < 10) text += ' ';
-    text += value->hour;
-    text += ':';
-    if (value->minute < 10) text += '0';
-    text += value->minute;
-    return text;
+    text.add(value->mode ? F(menu_voice_on"  ") : F(menu_voice_off" "));
+    if (value->hour < 10) text.add(' ');
+    text.add(value->hour);
+    text.add(':');
+    if (value->minute < 10) text.add('0');
+    text.add(value->minute);
+    return text.c_str();
+}
+
+void loopMenu() {
+    LOG("MENU");
+    showMenu();
+    while (mode == MODE_SETTING) {
+        if (ButtonControl > 0) {
+            ButtonControl = 0;
+            menu.set();
+        }
+        if (ButtonUp > 0) {
+            ButtonUp = 0;
+            menu.up();
+        }
+        if (ButtonDown > 0) {
+            ButtonDown = 0;
+            menu.down();
+        }
+        if (ButtonLeft > 0) {
+            ButtonLeft = 0;
+            menu.left();
+        }
+        if (ButtonRight > 0) {
+            ButtonRight = 0;
+            menu.right();
+        }
+        delay(100);
+    }
+}
+
+void MenuAlarm (gm::Builder& b, DEVICE_SETTING_ALARM* alarm){
+    const __FlashStringHelper* empty = F("0");
+    const __FlashStringHelper* line = S_SEPARATOR;
+    if (b.Switch(S_ON, &alarm->state)) b.refresh();
+    b.Label(line);
+    if (alarm->state) {
+        b.ValueInt<uint8_t>(S_HOUR, &alarm->hour, 0, 23, 1, DEC, empty);
+        b.ValueInt<uint8_t>(S_MINUTE, &alarm->minute, 0, 59, 1, DEC, empty);
+        b.Label(line);
+        b.Switch(S_MONDAY, &alarm->Monday);
+        b.Switch(S_TUESDAY, &alarm->Tuesday);
+        b.Switch(S_WEDNESDAY, &alarm->Wednesday);
+        b.Switch(S_THURSDAY, &alarm->Thursday);
+        b.Switch(S_FRIDAY, &alarm->Friday);
+        b.Switch(S_SATURDAY, &alarm->Saturday);
+        b.Switch(S_SUNDAY, &alarm->Sunday);
+        b.Label(line);
+        if (b.Select(S_RADIO, &alarm->mode, S_MODE)) b.refresh();
+        if (alarm->mode == 1) {
+            b.ValueInt<uint8_t>(S_VOLUME, &alarm->volume, 0, 15, 1, DEC, empty);
+            b.ValueInt<uint8_t>(S_STATION, &alarm->radio, 0, 30, 1, DEC, empty);
+        }
+        b.Label(line);
+    }    
 }
 
 void setup() {
+    #ifdef DEBUG_CONSOLE
     Serial.begin(115200);
+    #endif
 
     Wire.begin();
     Wire.setClock(400000);
 
-    Serial.println(F("Initialize variables from EEPROM"));
+    LOG("EEPROM");
+    // storage.clear();
+    // storage.save();
     storage.begin();
-    storage.Load();
+    storage.load();
 
-    Serial.println(F("Initialize Buttons"));
-    pinMode(controlPin, INPUT_PULLUP);
-    attachInterrupt(digitalPinToInterrupt(controlPin), switchmode, FALLING);
-    pinMode(pinVolumeUp, INPUT_PULLUP);
-    pinMode(pinVolumeDown, INPUT_PULLUP);
-    pinMode(pinStationUp, INPUT_PULLUP);
-    pinMode(pinStationDown, INPUT_PULLUP);
+    
+    #ifdef DEBUG_CONSOLE
+    LOG("Addr=$x, Ind=$i Vol=$i Cor=$i Cur=$i", storage.GetAddress(), storage.GetIndex(), storage.GetVolume(), storage.GetCorrSec(), storage.GetCurrentPlay());
+    for (uint16_t i = 0; i < storage.GetAlarmSize(); i++) {
+        AlarmItem* alarm = storage.GetAlarm(i);
+        LOG("$x, $i:$i:$i, $x, $i, $i[$i]", 
+            (int)alarm->state, 
+            (int)alarm->hour, 
+            (int)alarm->minute, 
+            (int)alarm->second, 
+            (int)alarm->week, 
+            (int)alarm->mode,
+            (int)alarm->radio,
+            (int)alarm->volume);
+    }
+    #endif
 
-    Serial.println(F("Initialize Video"));
+    LOG("Initialize Buttons");
+    // Разрешаем PCINT для указанных пинов
+    PCMSK0 |= bit(PB0) | bit(PB1) | bit(PB2) | bit(PB3) | bit(PB4);
+    // Очищаем признак запроса прерывания для соответствующей группы пинов
+    PCIFR  |= 1;    //bit(PCIF0)
+    // Разрешаем PCINT для соответствующей группы пинов
+    PCICR  |= 1;    //bit(PCIE0)
+
+    LOG("Initialize Video");
     lcd.begin(lcdRows, lcdLines);
     lcd.setBacklight(1);
     lcd.clear();
@@ -827,10 +1029,29 @@ void setup() {
     lcd.createChar(5, _B2);
     lcd.createChar(6, _B3);
     lcd.createChar(7, _B4);
+    
+    LOG("Initialize Radio");
+    MP1090S::InitI2C(radio_RST, radio_SEN);
+    MP1090S::SetBand(MHz87_5_108);
+    uint8_t *p_item = (uint8_t *)(radioList + storage.GetIndex());
+    long wave = (long)pgm_read_dword_near(p_item);
+    MP1090S::SetStation(wave);
+    MP1090S::SetVolume(storage.GetVolume());
 
-    Serial.println(F("Initialize Menu"));
+    LOG("Initialize Date/Time");
+    rtc.begin(&Wire);
+    if (rtc.lostPower()) {
+        rtc.adjust(DateTime(2026, 1, 1, 0, 0, 0));
+    }
+    rtc.writeSqwPinMode(Ds3231SqwPinMode::DS3231_SquareWave1Hz);
+    rtc.enable32K();
+    attachInterrupt(digitalPinToInterrupt(2), isr_time, FALLING);
 
-    menu.setBackSign("Ha\xB7""a\xE3");
+    LOG("Initialize Buzzer");
+    pinMode(TONE_PIN, OUTPUT);
+
+    LOG("Initialize Menu");
+    menu.setBackSign(mune_back);
     menu.onPrint([](const char* str, size_t len) {
         if (str) lcd.Print::write(str, len);
     });
@@ -840,179 +1061,46 @@ void setup() {
         return 1;
     });
     menu.onBuild([](gm::Builder& b) {
-        b.Button(F("B\xC3""xo\xE3"), actionExit);  // "Выход"
-        b.Page(GM_NEXT, F("\xE0""a\xBF""a"), [](gm::Builder& b) {  // Дата
-            b.ValueInt<uint16_t>("\xA1""o\xE3", &setting.year, 2020, 2090, 1, DEC, "");
-            b.ValueInt<uint8_t>("Mec\xC7\xE5", &setting.month, 1, 12, 1, DEC, "");
-            b.ValueInt<uint8_t>("\xE0""e\xBD\xC4", &setting.day, 1, 31, 1, DEC, "");
-            b.Button(F("Coxpa\xBD\xB8\xBF\xC4"), actionDateSave);  // "Сохранить"
+        b.Button(S_EXIT, actionExit);  // "Выход"
+        b.Page(GM_NEXT, S_DATE, [](gm::Builder& b) {  // "Дата"
+            const __FlashStringHelper* S_EMPTY = F("0");
+            b.ValueInt<uint16_t>(S_YEAR, &setting.year, 2020, 2090, 1, DEC, S_EMPTY);
+            b.ValueInt<uint8_t>(S_MONTH, &setting.month, 1, 12, 1, DEC, S_EMPTY);
+            b.ValueInt<uint8_t>(S_DAY, &setting.day, 1, 31, 1, DEC, S_EMPTY);
+            b.Button(S_SAVE, actionDateSave);  // "Сохранить"
         });
-        b.Page(GM_NEXT, F("Bpe\xBC\xC7"), [](gm::Builder& b) {     // Время
-            b.ValueInt<uint8_t>("\xAB""ac", &setting.hour, 1, 23, 1, DEC, "");
-            b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &setting.minute, 1, 59, 1, DEC, "");
-            b.ValueInt<uint8_t>("Ce\xBAy\xBD\xE3""a", &setting.second, 1, 59, 1, DEC, "");
-            b.Button(F("Coxpa\xBD\xB8\xBF\xC4"), actionTimeSave);  // "Сохранить"
+        b.Page(GM_NEXT, S_TIME, [](gm::Builder& b) {     // "Время"
+            const __FlashStringHelper* S_EMPTY = F("");
+            b.ValueInt<uint8_t>(S_HOUR, &setting.hour, 0, 23, 1, DEC, S_EMPTY);
+            b.ValueInt<uint8_t>(S_MINUTE, &setting.minute, 0, 59, 1, DEC, S_EMPTY);
+            b.ValueInt<uint8_t>(S_SECOND, &setting.second, 0, 59, 1, DEC, S_EMPTY);
+            b.Button(S_SAVE, actionTimeSave);  // "Сохранить"
         });
-        b.Page(GM_NEXT, F("\xA0y\xE3\xB8\xBB\xC4\xBD\xB8\xBA"), [](gm::Builder& b) {   // Будильник
+        b.Page(GM_NEXT, S_ALARM, [](gm::Builder& b) {   // "Будильник"
             b.Page(GM_NEXT, getAlarmTitle(alarm1), [](gm::Builder& b) {
-                if (b.Switch(F("B\xBA\xBB\xC6\xC0\xB8\xBF\xC4"), &alarm1->state)) b.refresh();
-                b.Label(F("----------------"));
-                if (alarm1->state) {
-                    b.ValueInt<uint8_t>("\xAB""ac", &alarm1->hour, 1, 23, 1, DEC, "");
-                    b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &alarm1->minute, 1, 59, 1, DEC, "");
-                    b.Label(F("----------------"));
-                    b.Switch(F("\xA8o\xBD""e\xE3""e\xBB\xC4\xBD\xB8\xBA"), &alarm1->Monday);
-                    b.Switch(F("B\xBFop\xBD\xB8\xBA"), &alarm1->Tuesday);
-                    b.Switch(F("Cpe\xE3""a"), &alarm1->Wednesday);
-                    b.Switch(F("\xAB""e\xBF\xB3""ep\xB4"), &alarm1->Thursday);
-                    b.Switch(F("\xA8\xC7\xBF\xBD\xB8\xE5""a"), &alarm1->Friday);
-                    b.Switch(F("Cy\xB2\xB2o\xBF""a"), &alarm1->Saturday);
-                    b.Switch(F("Boc\xBApece\xBD\xC4""e"), &alarm1->Sunday);
-                    b.Label(F("----------------"));
-                    if (b.Select("Pa\xE3\xB8o", &alarm1->mode, "B\xC3\xBA\xBB;B\xBA\xBB")) b.refresh();
-                    if (alarm1->mode == 1) {
-                        b.ValueInt<uint8_t>("\xA1po\xBC\xBAoc\xBF\xC4", &alarm1->volume, 1, 15, 1, DEC, "");
-                        b.ValueInt<uint8_t>("C\xBF""a\xBD\xE5\xC7", &alarm1->radio, 0, 30, 1, DEC, "");
-                    }
-                    b.Label(F("----------------"));
-                }
+                MenuAlarm(b, alarm1);
             });
             b.Page(GM_NEXT, getAlarmTitle(alarm2), [](gm::Builder& b) {
-                if (b.Switch(F("B\xBA\xBB\xC6\xC0\xB8\xBF\xC4"), &alarm2->state)) b.refresh();
-                b.Label(F("----------------"));
-                if (alarm2->state) {
-                    b.ValueInt<uint8_t>("\xAB""ac", &alarm2->hour, 1, 23, 1, DEC, "");
-                    b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &alarm2->minute, 1, 59, 1, DEC, "");
-                    b.Label(F("----------------"));
-                    b.Switch(F("\xA8o\xBD""e\xE3""e\xBB\xC4\xBD\xB8\xBA"), &alarm2->Monday);
-                    b.Switch(F("B\xBFop\xBD\xB8\xBA"), &alarm2->Tuesday);
-                    b.Switch(F("Cpe\xE3""a"), &alarm2->Wednesday);
-                    b.Switch(F("\xAB""e\xBF\xB3""ep\xB4"), &alarm2->Thursday);
-                    b.Switch(F("\xA8\xC7\xBF\xBD\xB8\xE5""a"), &alarm2->Friday);
-                    b.Switch(F("Cy\xB2\xB2o\xBF""a"), &alarm2->Saturday);
-                    b.Switch(F("Boc\xBApece\xBD\xC4""e"), &alarm2->Sunday);
-                    b.Label(F("----------------"));
-                    if (b.Select("Pa\xE3\xB8o", &alarm2->mode, "B\xC3\xBA\xBB;B\xBA\xBB")) b.refresh();
-                    if (alarm2->mode == 1) {
-                        b.ValueInt<uint8_t>("\xA1po\xBC\xBAoc\xBF\xC4", &alarm2->volume, 1, 15, 1, DEC, "");
-                        b.ValueInt<uint8_t>("C\xBF""a\xBD\xE5\xC7", &alarm2->radio, 0, 30, 1, DEC, "");
-                    }
-                    b.Label(F("----------------"));
-                }
+                MenuAlarm(b, alarm2);
             });
             b.Page(GM_NEXT, getAlarmTitle(alarm3), [](gm::Builder& b) {
-                if (b.Switch(F("B\xBA\xBB\xC6\xC0\xB8\xBF\xC4"), &alarm3->state)) b.refresh();
-                b.Label(F("----------------"));
-                if (alarm3->state) {
-                    b.ValueInt<uint8_t>("\xAB""ac", &alarm3->hour, 1, 23, 1, DEC, "");
-                    b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &alarm3->minute, 1, 59, 1, DEC, "");
-                    b.Label(F("----------------"));
-                    b.Switch(F("\xA8o\xBD""e\xE3""e\xBB\xC4\xBD\xB8\xBA"), &alarm3->Monday);
-                    b.Switch(F("B\xBFop\xBD\xB8\xBA"), &alarm3->Tuesday);
-                    b.Switch(F("Cpe\xE3""a"), &alarm3->Wednesday);
-                    b.Switch(F("\xAB""e\xBF\xB3""ep\xB4"), &alarm3->Thursday);
-                    b.Switch(F("\xA8\xC7\xBF\xBD\xB8\xE5""a"), &alarm3->Friday);
-                    b.Switch(F("Cy\xB2\xB2o\xBF""a"), &alarm3->Saturday);
-                    b.Switch(F("Boc\xBApece\xBD\xC4""e"), &alarm3->Sunday);
-                    b.Label(F("----------------"));
-                    if (b.Select("Pa\xE3\xB8o", &alarm3->mode, "B\xC3\xBA\xBB;B\xBA\xBB")) b.refresh();
-                    if (alarm3->mode == 1) {
-                        b.ValueInt<uint8_t>("\xA1po\xBC\xBAoc\xBF\xC4", &alarm3->volume, 1, 15, 1, DEC, "");
-                        b.ValueInt<uint8_t>("C\xBF""a\xBD\xE5\xC7", &alarm3->radio, 0, 30, 1, DEC, "");
-                    }
-                    b.Label(F("----------------"));
-                }
+                MenuAlarm(b, alarm3);
             });
             b.Page(GM_NEXT, getAlarmTitle(alarm4), [](gm::Builder& b) {
-                if (b.Switch(F("B\xBA\xBB\xC6\xC0\xB8\xBF\xC4"), &alarm4->state)) b.refresh();
-                b.Label(F("----------------"));
-                if (alarm4->state) {
-                    b.ValueInt<uint8_t>("\xAB""ac", &alarm4->hour, 1, 23, 1, DEC, "");
-                    b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &alarm4->minute, 1, 59, 1, DEC, "");
-                    b.Label(F("----------------"));
-                    b.Switch(F("\xA8o\xBD""e\xE3""e\xBB\xC4\xBD\xB8\xBA"), &alarm4->Monday);
-                    b.Switch(F("B\xBFop\xBD\xB8\xBA"), &alarm4->Tuesday);
-                    b.Switch(F("Cpe\xE3""a"), &alarm4->Wednesday);
-                    b.Switch(F("\xAB""e\xBF\xB3""ep\xB4"), &alarm4->Thursday);
-                    b.Switch(F("\xA8\xC7\xBF\xBD\xB8\xE5""a"), &alarm4->Friday);
-                    b.Switch(F("Cy\xB2\xB2o\xBF""a"), &alarm4->Saturday);
-                    b.Switch(F("Boc\xBApece\xBD\xC4""e"), &alarm4->Sunday);
-                    b.Label(F("----------------"));
-                    if (b.Select("Pa\xE3\xB8o", &alarm4->mode, "B\xC3\xBA\xBB;B\xBA\xBB")) b.refresh();
-                    if (alarm4->mode == 1) {
-                        b.ValueInt<uint8_t>("\xA1po\xBC\xBAoc\xBF\xC4", &alarm4->volume, 1, 15, 1, DEC, "");
-                        b.ValueInt<uint8_t>("C\xBF""a\xBD\xE5\xC7", &alarm4->radio, 0, 30, 1, DEC, "");
-                    }
-                    b.Label(F("----------------"));
-                }
+                MenuAlarm(b, alarm4);
             });
             b.Page(GM_NEXT, getAlarmTitle(alarm5), [](gm::Builder& b) {
-                if (b.Switch(F("B\xBA\xBB\xC6\xC0\xB8\xBF\xC4"), &alarm5->state)) b.refresh();
-                b.Label(F("----------------"));
-                if (alarm5->state) {
-                    b.ValueInt<uint8_t>("\xAB""ac", &alarm5->hour, 1, 23, 1, DEC, "");
-                    b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &alarm5->minute, 1, 59, 1, DEC, "");
-                    b.Label(F("----------------"));
-                    b.Switch(F("\xA8o\xBD""e\xE3""e\xBB\xC4\xBD\xB8\xBA"), &alarm5->Monday);
-                    b.Switch(F("B\xBFop\xBD\xB8\xBA"), &alarm5->Tuesday);
-                    b.Switch(F("Cpe\xE3""a"), &alarm5->Wednesday);
-                    b.Switch(F("\xAB""e\xBF\xB3""ep\xB4"), &alarm5->Thursday);
-                    b.Switch(F("\xA8\xC7\xBF\xBD\xB8\xE5""a"), &alarm5->Friday);
-                    b.Switch(F("Cy\xB2\xB2o\xBF""a"), &alarm5->Saturday);
-                    b.Switch(F("Boc\xBApece\xBD\xC4""e"), &alarm5->Sunday);
-                    b.Label(F("----------------"));
-                    if (b.Select("Pa\xE3\xB8o", &alarm5->mode, "B\xC3\xBA\xBB;B\xBA\xBB")) b.refresh();
-                    if (alarm5->mode == 1) {
-                        b.ValueInt<uint8_t>("\xA1po\xBC\xBAoc\xBF\xC4", &alarm5->volume, 1, 15, 1, DEC, "");
-                        b.ValueInt<uint8_t>("C\xBF""a\xBD\xE5\xC7", &alarm5->radio, 0, 30, 1, DEC, "");
-                    }
-                    b.Label(F("----------------"));
-                }
+                MenuAlarm(b, alarm5);
             });
             b.Page(GM_NEXT, getAlarmTitle(alarm6), [](gm::Builder& b) {
-                if (b.Switch(F("B\xBA\xBB\xC6\xC0\xB8\xBF\xC4"), &alarm6->state)) b.refresh();
-                b.Label(F("----------------"));
-                if (alarm6->state) {
-                    b.ValueInt<uint8_t>("\xAB""ac", &alarm6->hour, 1, 23, 1, DEC, "");
-                    b.ValueInt<uint8_t>("M\xB8\xBDy\xBF""a", &alarm6->minute, 1, 59, 1, DEC, "");
-                    b.Label(F("----------------"));
-                    b.Switch(F("\xA8o\xBD""e\xE3""e\xBB\xC4\xBD\xB8\xBA"), &alarm6->Monday);
-                    b.Switch(F("B\xBFop\xBD\xB8\xBA"), &alarm6->Tuesday);
-                    b.Switch(F("Cpe\xE3""a"), &alarm6->Wednesday);
-                    b.Switch(F("\xAB""e\xBF\xB3""ep\xB4"), &alarm6->Thursday);
-                    b.Switch(F("\xA8\xC7\xBF\xBD\xB8\xE5""a"), &alarm6->Friday);
-                    b.Switch(F("Cy\xB2\xB2o\xBF""a"), &alarm6->Saturday);
-                    b.Switch(F("Boc\xBApece\xBD\xC4""e"), &alarm6->Sunday);
-                    b.Label(F("----------------"));
-                    if (b.Select("Pa\xE3\xB8o", &alarm6->mode, "B\xC3\xBA\xBB;B\xBA\xBB")) b.refresh();
-                    if (alarm6->mode == 1) {
-                        b.ValueInt<uint8_t>("\xA1po\xBC\xBAoc\xBF\xC4", &alarm6->volume, 1, 15, 1, DEC, "");
-                        b.ValueInt<uint8_t>("C\xBF""a\xBD\xE5\xC7", &alarm6->radio, 0, 30, 1, DEC, "");
-                    }
-                    b.Label(F("----------------"));
-                }
+                MenuAlarm(b, alarm6);
             });
-            b.Button(F("Coxpa\xBD\xB8\xBF\xC4"), actionAlarmSave);  // "Сохранить"
+            b.Button(S_SAVE, actionAlarmSave);  // "Сохранить"
         });       
     });
-    
-    Serial.println(F("Initialize Radio"));
-    MP1090S::InitI2C(radio_RST, radio_SEN);
-    MP1090S::SetBand(MHz87_5_108);
-    uint8_t *p_item = (uint8_t *)(radioList + 34);
-    long wave = (long)pgm_read_dword_near(p_item);
-    MP1090S::SetStation(wave);
-    MP1090S::SetVolume(storage.GetVolume());
+    menu.refresh();
 
-    Serial.println(F("Initialize Date/Time"));
-    setStampZone(3);  // часовой пояс
-    rtc.begin(&Wire);
-    if (rtc.isOK()) {
-        rtc.setTime(2026, 1, 1, 0, 0, 0);
-    }
-
-    Serial.println(F("Initialize buzzer"));
-    pinMode(TONE_PIN, OUTPUT);
+    LOG("Start");
 }
 
 void loop() {
@@ -1027,7 +1115,7 @@ void loop() {
             loopRadio();
             return;
         case MODE_SETTING:
-            //loopSettings();
+            loopMenu();
             return;
         default:
             error("MODE ERROR");

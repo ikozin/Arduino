@@ -1,0 +1,265 @@
+﻿<Window x:Class="LedStarSimulator.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewmodels="clr-namespace:LedStarSimulator.ViewModels"
+        Title="LED Star Simulator"
+        Width="1050" Height="700"
+        WindowStartupLocation="CenterScreen"
+        Background="#1a1a2e">
+
+    <Window.Resources>
+        <!-- Заголовки столбцов DataGrid в стиле Windows -->
+        <Style x:Key="WindowsDataGridColumnHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#f3f3f3"/>
+            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="BorderBrush" Value="#d0d0e0"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
+
+        <!-- Стиль строки DataGrid с синим выделением -->
+        <Style x:Key="BlueSelectedRowStyle" TargetType="DataGridRow">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#e0e0e0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#3498db"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Стиль ячейки с синим выделением при выбранной строке -->
+        <Style x:Key="SelectedCellBlueStyle" TargetType="DataGridCell">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=IsSelected}" Value="True">
+                    <Setter Property="Background" Value="#3498db"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <!-- Левая панель: данные (25%) -->
+            <ColumnDefinition Width="1*" MinWidth="150"/>
+            <!-- Разделитель левой панели -->
+            <ColumnDefinition Width="Auto"/>
+            <!-- Центральная панель: звезда (50%) -->
+            <ColumnDefinition Width="2*"/>
+            <!-- Разделитель правой панели -->
+            <ColumnDefinition Width="Auto"/>
+            <!-- Правая панель: управление (25%) -->
+            <ColumnDefinition Width="1*" MinWidth="150"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Разделитель левой панели -->
+        <GridSplitter Grid.Row="0" Grid.Column="1"
+                      Width="5"
+                      VerticalAlignment="Stretch"
+                      HorizontalAlignment="Center"
+                      ResizeDirection="Columns"
+                      Background="#2a2a4e"/>
+
+        <!-- Разделитель правой панели -->
+        <GridSplitter Grid.Row="0" Grid.Column="3"
+                      Width="5"
+                      VerticalAlignment="Stretch"
+                      HorizontalAlignment="Center"
+                      ResizeDirection="Columns"
+                      Background="#2a2a4e"/>
+
+        <!-- ===== ЛЕВАЯ ЧАСТЬ: Данные ===== -->
+        <Border Grid.Row="0" Grid.Column="0"
+                Background="#16213e"
+                BorderBrush="#2a2a4e"
+                BorderThickness="0,0,1,0"
+                Padding="10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           Text="Данные"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           Foreground="#e94560"
+                           Margin="0,0,0,12"/>
+
+                <!-- Кнопка открытия файла -->
+                <Button Grid.Row="1"
+                        Content="📂 Открыть файл"
+                        Height="36"
+                        Margin="0,0,0,6"
+                        Padding="8,4"
+                        FontSize="13"
+                        Background="#4a4a6e"
+                        Foreground="White"
+                        BorderBrush="#6a6a8e"
+                        BorderThickness="1"
+                        Cursor="Hand"
+                        Command="{Binding OpenFileCommand}"/>
+
+                <!-- Кнопка очистки -->
+                <Button Grid.Row="2"
+                        Content="🗑 Очистить"
+                        Height="32"
+                        Margin="0,0,0,12"
+                        Padding="8,4"
+                        FontSize="12"
+                        Background="#e74c3c"
+                        Foreground="White"
+                        BorderBrush="#c0392b"
+                        BorderThickness="1"
+                        Cursor="Hand"
+                        Command="{Binding ClearCommand}"
+                        IsEnabled="{Binding IsAnimationNotRunning}"/>
+
+                <!-- Информация о файле -->
+                <TextBlock Grid.Row="3"
+                           Text="{Binding CurrentFileName}"
+                           FontSize="11"
+                           Foreground="#8888aa"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,8"/>
+
+                <!-- Список данных -->
+                <TextBlock Grid.Row="4"
+                           Text="Элементы последовательности"
+                           FontSize="12"
+                           FontWeight="Bold"
+                           Foreground="#d0d0d0"
+                           Margin="0,0,0,6"/>
+
+                <!-- Кнопки анимации -->
+                <StackPanel Grid.Row="5"
+                            Orientation="Horizontal"
+                            Margin="0,0,0,8">
+                    <Button Content="▶ Выполнить"
+                            Height="30"
+                            Margin="0,0,6,0"
+                            Padding="10,0"
+                            FontSize="12"
+                            Background="#2ecc71"
+                            Foreground="White"
+                            BorderBrush="#27ae60"
+                            BorderThickness="1"
+                            Cursor="Hand"
+                            Command="{Binding ExecuteCommand}"
+                            IsEnabled="{Binding IsAnimationNotRunning}"/>
+                    <Button x:Name="ExecuteAllButton"
+                            Height="30"
+                            Padding="10,0"
+                            FontSize="12"
+                            Foreground="White"
+                            BorderThickness="1"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="Content" Value="⏭ Выполнить всё"/>
+                                <Setter Property="Background" Value="#3498db"/>
+                                <Setter Property="BorderBrush" Value="#2980b9"/>
+                                <Setter Property="Command" Value="{Binding ExecuteAllCommand}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAnimationRunning}" Value="True">
+                                        <Setter Property="Content" Value="⏹ Остановить"/>
+                                        <Setter Property="Background" Value="#e74c3c"/>
+                                        <Setter Property="BorderBrush" Value="#c0392b"/>
+                                        <Setter Property="Command" Value="{Binding StopCommand}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+
+                <DataGrid x:Name="SequenceDataGrid" Grid.Row="6"
+                          ItemsSource="{Binding SequenceItems}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          RowHeight="28"
+                          FontSize="12"
+                          Background="White"
+                          Foreground="#1a1a1a"
+                          BorderBrush="#e0e0e0"
+                          BorderThickness="1"
+                          GridLinesVisibility="Horizontal"
+                          HeadersVisibility="Column"
+                          CanUserResizeRows="False"
+                          CanUserSortColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ColumnHeaderStyle="{StaticResource WindowsDataGridColumnHeader}"
+                          RowStyle="{StaticResource BlueSelectedRowStyle}"
+                          CellStyle="{StaticResource SelectedCellBlueStyle}"
+                          SelectedItem="{Binding SelectedSequenceItem, Mode=TwoWay}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Тип"
+                                            Binding="{Binding Type}"
+                                            Width="80"/>
+                        <DataGridTextColumn Header="Время"
+                                            Binding="{Binding Time}"
+                                            Width="50"/>
+                        <DataGridTextColumn Header="Данные"
+                                            Binding="{Binding DataDescription}"
+                                            Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Кнопка оптимизации -->
+                <Button Grid.Row="7"
+                        Content="⚡ Оптимизировать"
+                        Height="32"
+                        Margin="0,10,0,0"
+                        Padding="10,0"
+                        FontSize="12"
+                        Background="#e94560"
+                        Foreground="White"
+                        BorderBrush="#c73650"
+                        BorderThickness="1"
+                        Cursor="Hand"
+                        Command="{Binding OptimizeCommand}"
+                        IsEnabled="{Binding IsAnimationNotRunning}"/>
+            </Grid>
+        </Border>
+
+        <!-- ===== ЦЕНТР: Звезда ===== -->
+        <Border Grid.Row="0" Grid.Column="2"
+                BorderBrush="#2a2a4e"
+                BorderThickness="0,0,1,0"
+                Padding="10">
+            <Canvas x:Name="StarCanvas"
+                    Width="500" Height="500"
+                    Background="#0f0f1e"
+                    ClipToBounds="True">
+                <!-- LED-звезда будет отрисована через код -->
+            </Canvas>
+        </Border>
+
+        <!-- ===== ПРАВАЯ ЧАСТЬ: Управление ===== -->
+        <Border Grid.Row="0" Grid.Column="4"
+                Background="#16213e"
+                Padding="16">
+            <!-- Правая панель оставлена для будущего расширения -->
+        </Border>
+    </Grid>
+</Window>
